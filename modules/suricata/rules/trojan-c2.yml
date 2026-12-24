@@ -1,0 +1,25 @@
+# Detektor ocenia klasyfikację i nazwę sygnatury Suricaty, bez ingerencji w połączenia.
+metadata:
+  title: Suricata — oznaki trojana lub kanału sterowania
+  description: Podnosi priorytet alertu opisującego trojana, C2 lub Command and Control.
+sigma_id: e172533c-ff54-4b79-9f2d-c89311197f1b
+status: experimental
+level: high
+enabled: true
+logsource:
+  product: msp-suricata-eve
+detection:
+  eve:
+    event.dataset: suricata.eve
+    event.kind: alert
+  classification:
+    rule.category|contains:
+      - Trojan
+      - Command and Control
+  signature:
+    rule.name|contains:
+      - ' C2 '
+      - Command and Control
+  condition: eve and (classification or signature)
+tags:
+  - msp.suricata-c2
