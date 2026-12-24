@@ -1,0 +1,59 @@
+{
+  "type": "monitor",
+  "name": "{{CLIENT_ID}} | Nowe znalezisko critical bez sprawy",
+  "monitor_type": "doc_level_monitor",
+  "enabled": false,
+  "schedule": { "period": { "interval": 1, "unit": "MINUTES" } },
+  "inputs": [
+    {
+      "doc_level_input": {
+        "description": "Nowe krytyczne znaleziska klienta bez przypisanej sprawy.",
+        "indices": [
+          "wazuh-findings-v5-access-management",
+          "wazuh-findings-v5-applications",
+          "wazuh-findings-v5-cloud-services",
+          "wazuh-findings-v5-network-activity",
+          "wazuh-findings-v5-other",
+          "wazuh-findings-v5-security",
+          "wazuh-findings-v5-system-activity",
+          "wazuh-findings-v5-unclassified"
+        ],
+        "queries": [
+          {
+            "id": "new-critical",
+            "name": "new-critical",
+            "query": "wazuh.agent.groups:\"client-{{CLIENT_ID}}\" AND wazuh.rule.level:\"critical\" AND NOT _exists_:wazuh.case.status",
+            "fields": [],
+            "tags": []
+          }
+        ]
+      }
+    }
+  ],
+  "triggers": [
+    {
+      "document_level_trigger": {
+        "name": "Nowe znalezisko critical bez sprawy",
+        "severity": "1",
+        "condition": {
+          "script": { "source": "query[name=new-critical]", "lang": "painless" }
+        },
+        "actions": [
+          {
+            "name": "Powiadomienie o nowym krytycznym znalezisku",
+            "destination_id": "{{CHANNEL_ID}}",
+            "subject_template": { "source": "Wazuh | {{CLIENT_ID}} | {{ctx.trigger.name}}", "lang": "mustache" },
+            "message_template": {
+              "source": "Wazuh | {{CLIENT_ID}}. Monitor: {{ctx.monitor.name}}. Sprawdź Explore > Alerting w portalu SOC.",
+              "lang": "mustache"
+            },
+            "throttle_enabled": false,
+            "action_execution_policy": {
+              "action_execution_scope": { "per_alert": { "actionable_alerts": ["NEW"] } }
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

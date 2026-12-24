@@ -1,6 +1,6 @@
 {
   "type": "monitor",
-  "name": "{{CLIENT_ID}} | Znaleziska high i critical",
+  "name": "{{CLIENT_ID}} | Znaleziska high",
   "monitor_type": "query_level_monitor",
   "enabled": false,
   "schedule": {
@@ -36,11 +36,8 @@
                   }
                 },
                 {
-                  "terms": {
-                    "wazuh.rule.level": [
-                      "high",
-                      "critical"
-                    ]
+                  "term": {
+                    "wazuh.rule.level": "high"
                   }
                 }
               ]
@@ -53,7 +50,7 @@
   "triggers": [
     {
       "query_level_trigger": {
-        "name": "Znalezisko high lub critical",
+        "name": "Znalezisko high",
         "severity": "1",
         "condition": {
           "script": {

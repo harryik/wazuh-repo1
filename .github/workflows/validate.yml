@@ -33,7 +33,7 @@ jobs:
               printf '\n</wazuh-ci-root>\n'
             } | xmllint --noout --nonet -
           done < <(find base clients modules -name agent.conf -print0)
-      - name: YAML, SigmaHQ, WCS i struktura monitorów oraz dashboardów
+      - name: YAML, SigmaHQ, WCS i zabezpieczenia monitorów composite oraz doc-level
         run: |
           yamllint --strict .github/workflows base/rules modules/suricata/rules modules/suricata/decoders
           python .github/validate_assets.py
@@ -88,5 +88,5 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803  # v6
         with:
           persist-credentials: false
-      - name: Sprawdź monitory przez API Alerting na danych syntetycznych
+      - name: Sprawdź progi, izolację i edycję sprawy przez API Alerting
         run: python3 .github/test_alerting.py

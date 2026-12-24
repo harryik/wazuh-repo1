@@ -1,6 +1,6 @@
 {
   "type": "monitor",
-  "name": "{{CLIENT_ID}} | Powtarzające się błędy logowania",
+  "name": "{{CLIENT_ID}} | Powtarzające się błędy logowania z jednego IP",
   "monitor_type": "bucket_level_monitor",
   "enabled": false,
   "schedule": {
@@ -48,17 +48,10 @@
             }
           },
           "aggregations": {
-            "by_agent_source": {
+            "by_source_ip": {
               "composite": {
                 "size": 1000,
                 "sources": [
-                  {
-                    "agent": {
-                      "terms": {
-                        "field": "wazuh.agent.id"
-                      }
-                    }
-                  },
                   {
                     "source_ip": {
                       "terms": {
@@ -93,7 +86,7 @@
           "buckets_path": {
             "failed": "_count"
           },
-          "parent_bucket_path": "by_agent_source",
+          "parent_bucket_path": "by_source_ip",
           "script": {
             "source": "params.failed >= 8",
             "lang": "painless"

@@ -128,7 +128,55 @@ def validate_monitor(path, fields):
     monitor = json.loads(path.read_text(encoding="utf-8"))
     require(monitor.get("enabled") is False, path, "monitors must import disabled")
     require(monitor.get("type") == "monitor" and monitor.get("triggers"), path, "expected a monitor")
-    search = monitor["inputs"][0]["search"]
+    kind = {
+        "query_level_monitor": "query_level_trigger",
+        "bucket_level_monitor": "bucket_level_trigger",
+        "doc_level_monitor": "document_level_trigger",
+    }.get(monitor.get("monitor_type"))
+    require(kind, path, "unknown monitor type")
+    require(len(monitor.get("inputs", [])) == 1, path, "expected one monitor input")
+    monitor_input = monitor["inputs"][0]
+    if kind == "document_level_trigger":
+        require(set(monitor_input) == {"doc_level_input"}, path, "expected a document-level input")
+        query_names = validate_document_input(path, monitor_input["doc_level_input"], fields)
+    else:
+        require(set(monitor_input) == {"search"}, path, "expected a search input")
+        query = validate_search_input(path, monitor_input["search"], fields)
+    for trigger in monitor["triggers"]:
+        require(set(trigger) == {kind}, path, "trigger type must match monitor type")
+        spec = trigger[kind]
+        require(spec["severity"] in {"1", "2", "3", "4", "5"}, path, "invalid Alerting severity")
+        require(spec["actions"], path, "missing notification action")
+        for action in spec["actions"]:
+            require(action["destination_id"] == "{{CHANNEL_ID}}", path, "expected a channel placeholder")
+        if kind == "bucket_level_trigger":
+            validate_composite(path, query, spec["condition"], fields)
+        if kind == "document_level_trigger":
+            source = spec["condition"]["script"]["source"]
+            match = re.fullmatch(r"query\[name=([a-z0-9_-]+)\]", source)
+            require(match and match[1] in query_names, path, "doc-level trigger must reference a named query")
+
+
+def validate_document_input(path, doc_input, fields):
+    indices = doc_input.get("indices", [])
+    require(indices and len(indices) == len(set(indices)), path, "expected distinct, explicit findings data streams")
+    for index in indices:
+        require(re.fullmatch(r"wazuh-findings-v5-[a-z]+(?:-[a-z]+)*", index), path,
+                f"doc-level input requires an explicit Wazuh findings data stream: {index}")
+    names = set()
+    for query in doc_input.get("queries", []):
+        name, expression = query["name"], query["query"]
+        require(name not in names, path, "duplicate doc-level query name")
+        names.add(name)
+        require('wazuh.agent.groups:"client-{{CLIENT_ID}}"' in expression, path, "missing doc-level tenant filter")
+        require(expression.endswith(" AND NOT _exists_:wazuh.case.status"), path, "missing doc-level case exclusion")
+        referenced = re.findall(r"(?<![\w.])([\w.]+):", expression)
+        require(set(referenced) - {"_exists_"} <= fields, path, "unknown WCS field in doc-level query")
+    require(names, path, "missing document-level query")
+    return names
+
+
+def validate_search_input(path, search, fields):
     require(search["indices"] == ["wazuh-findings-v5-*"], path, "expected a Wazuh 5 findings index")
     query = search["query"]
     filters = query["query"]["bool"]["filter"]
@@ -144,28 +192,29 @@ def validate_monitor(path, fields):
                 require(set(clause[kind]) <= fields, path, f"unknown WCS filter field: {clause[kind]}")
         if "exists" in clause:
             require(clause["exists"]["field"] in fields, path, "unknown WCS exists field")
-    kind = {"query_level_monitor": "query_level_trigger", "bucket_level_monitor": "bucket_level_trigger"}.get(
-        monitor["monitor_type"]
-    )
-    require(kind, path, "unknown monitor type")
-    for trigger in monitor["triggers"]:
-        require(set(trigger) == {kind}, path, "trigger type must match monitor type")
-        spec = trigger[kind]
-        require(spec["severity"] in {"1", "2", "3", "4", "5"}, path, "invalid Alerting severity")
-        require(spec["actions"], path, "missing notification action")
-        for action in spec["actions"]:
-            require(action["destination_id"] == "{{CHANNEL_ID}}", path, "expected a channel placeholder")
-        if kind == "bucket_level_trigger":
-            validate_composite(path, query, spec["condition"], fields)
+    return query
+
+
+def validate_aggregation_tree(path, aggs):
+    for name, body in aggs.items():
+        # Inspect only named aggregations. Composite sources use terms internally,
+        # and a terms query filter does not affect the alert's bucket-key mapping.
+        require(not ({"terms", "multi_terms"} & body.keys()), path, f"non-composite grouping in aggregation {name}")
+        if "composite" in body:
+            page_size = body["composite"].get("size")
+            require(type(page_size) is int and page_size >= 1000, path, f"composite size must be >= 1000: {name}")
+        for child in ("aggs", "aggregations"):
+            validate_aggregation_tree(path, body.get(child, {}))
 
 
 def validate_composite(path, query, condition, fields):
-    aggs = query["aggregations"]
+    aggs = query.get("aggregations", query.get("aggs", {}))
     parent = condition["parent_bucket_path"]
     require(set(aggs) == {parent} and "composite" in aggs[parent], path, "expected one composite parent bucket")
+    validate_aggregation_tree(path, aggs)
     bucket = aggs[parent]
     composite = bucket["composite"]
-    require(composite["size"] >= 1000 and composite["sources"], path, "invalid composite paging or source")
+    require(composite["sources"], path, "missing composite sources")
     sources = [entry for source in composite["sources"] for entry in source.items()]
     require(len(sources) == len({name for name, _ in sources}), path, "duplicate composite key")
     for _, source in sources:

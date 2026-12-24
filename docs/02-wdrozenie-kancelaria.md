@@ -68,11 +68,14 @@ Wykonaj [wymagania i architekturę](01-wymagania-i-architektura.md). W przykład
 
 ## 3. Utwórz reguły i detektory
 
+Cykl zmian to **Draft → Test → Custom → Security Analytics Detector**. Dopasowanie w Log test jest próbą. Znalezisko zapisze dopiero aktywny detektor, gdy dopasuje regułę do zdarzenia w indeksie wskazanym w jego konfiguracji.
+
 1. Wejdź w **Ruleset management → Overview**, wybierz przestrzeń **Standard**, sprawdź, czy integracje Windows i FIM są włączone i czy zdarzenia trafiają do `wazuh-events-v5-system-activity`. W **Explore → Discover** wybierz indeks zdarzeń i dodaj filtr `wazuh.agent.groups is client-kancelaria`. Podejrzyj przykładowe `event.code`, `event.provider`, `event.dataset` i `file.path` przed wdrożeniem reguł. Nazwy dostawców i pola zależą od źródła i treści zsynchronizowanej z Wazuh.
-2. Przełącz przestrzeń na **Draft**. W **Overview → Integrations → Actions → Create** utwórz lub wybierz integracje `windows` i `wazuh-fim` z kategorią **System Activity**. Wyboru dokonaj w Draft. Tytuł musi dokładnie odpowiadać `logsource.product` w pliku.
+2. Przełącz przestrzeń na **Draft**. W **Overview → Integrations → Actions → Create** utwórz lub wybierz integracje `windows` i `wazuh-fim` z kategorią **System Activity**. Tytuł musi dokładnie odpowiadać `logsource.product` w pliku. W podstawowym wdrożeniu Windows i FIM korzystają z dekoderów przestrzeni **Standard**.
 3. W **Ruleset management → Rules → Actions → Create → YAML Editor** wybierz właściwą integrację i wklej kolejno pliki importowe z `base/rules/windows/wazuh/`. Reguły `fim-*` należą do `wazuh-fim`, pozostałe do `windows`. Przy pierwszym wdrożeniu wybierz **Create rule**. Przy aktualizacji edytuj istniejącą regułę o tej samej nazwie w **Draft**, aby zachować identyfikator nadany przez Wazuh.
-4. W **Ruleset management → Overview → Space actions → Promote** promuj z **Draft** do **Test**. Potwierdź wpisując `promote`. Użyj **Ruleset management → Log test** według przewodnika testów. Współdzielony Draft może zawierać inne zmiany, więc przed promocją sprawdź jego zawartość. Powtórz promocję z **Test** do **Custom** po sprawdzeniu.
-5. W **Ruleset management → Detectors → Create detector** utwórz `msp-windows` i `msp-fim`. Dla obu wybierz **Data source → Select indexes/aliases → `wazuh-events-v5-system-activity`**, a w **Rules** wybierz **Space → Custom** oraz odpowiednio `windows` i `wazuh-fim`. Wybierz reguły repozytorium i kliknij **Create detector**. Detektory stosują własne reguły do zdarzeń znormalizowanych przez standardowe dekodery.
+4. W **Ruleset management → Overview → Space actions → Promote** sprawdź zakres zmian i promuj **Draft → Test**, wpisując `promote`. W **Ruleset management → Log test** wybierz **Test** oraz integrację `windows` w sekcji **Detection**. Przejdź przez [przykłady Windows](05-testy-i-troubleshooting.md#przykłady-windows-do-log-test). Po udanych testach wróć do **Overview**, przełącz przestrzeń na **Test** i ponownie użyj **Space actions → Promote**, tym razem do **Custom**.
+5. W **Ruleset management → Detectors → Create detector** utwórz detektory Security Analytics `msp-windows` i `msp-fim`. Dla obu ustaw **Data source → Select indexes/aliases → `wazuh-events-v5-system-activity`**. W sekcji **Rules** wybierz **Space → Custom**, odpowiednio `windows` albo `wazuh-fim` oraz konkretne reguły z repozytorium. Ustaw **Run every → 2 minutes**, zapisz i potwierdź, że detektory są aktywne. Przy aktualizacji sprawdź też wybór reguł w istniejących detektorach.
+6. Poczekaj na nowe zdarzenie z laptopa i cykl detektora. W **Threat intelligence → Threat Hunting → Findings** potwierdź tytuł reguły i grupę `client-kancelaria`. [Oficjalny przepływ Security Analytics](https://documentation.wazuh.com/current/user-manual/data-analysis/detection-workflow.html)
 
 ## 4. Zaimportuj dashboard
 
@@ -94,12 +97,16 @@ Wykonaj [wymagania i architekturę](01-wymagania-i-architektura.md). W przykład
      | jq -r '.config_list[] | select(.config.name == "kancelaria-soc") | .config_id'
    ```
 
-3. Z katalogu repozytorium utwórz monitory w natywnym API Alerting Indexera. Wklej uzyskane ID w `CHANNEL_ID`. Polecenie podmienia wyłącznie dwa placeholdery. Szablony importują się jako wyłączone. Zapisz zwrócone identyfikatory monitorów, żeby móc je później aktualizować zamiast tworzyć duplikaty.
+3. Przed importem sprawdź w **Dev Tools** strumienie przez `GET _data_stream/wazuh-findings-v5-*`. Pole `indices` w `new-critical-finding.json` ma zawierać pełne nazwy istniejących strumieni. Jeżeli w Twoim Indexerze brakuje któregoś z nich, użyj lokalnej kopii szablonu z dopasowaną listą. Przy pierwszym wdrożeniu uruchom poniższe polecenie z katalogu repozytorium. Przy aktualizacji przejdź do kroku 4. Wklej uzyskane ID w `CHANNEL_ID`. Szablony importują się jako wyłączone. Zapisz zwrócone identyfikatory monitorów.
 
    ```bash
    CLIENT_ID='kancelaria'
    CHANNEL_ID='WKLEJ_ID_KANALU'
+   CRITICAL_TEMPLATE='base/alerting/new-critical-finding.json'
    for monitor in base/alerting/*.json; do
+     if [ "$monitor" = 'base/alerting/new-critical-finding.json' ]; then
+       monitor="$CRITICAL_TEMPLATE"
+     fi
      jq --arg client "$CLIENT_ID" --arg channel "$CHANNEL_ID" \
        'walk(if type == "string" then gsub("\\{\\{CLIENT_ID\\}\\}"; $client) |
        gsub("\\{\\{CHANNEL_ID\\}\\}"; $channel) else . end)' "$monitor" \
@@ -110,14 +117,16 @@ Wykonaj [wymagania i architekturę](01-wymagania-i-architektura.md). W przykład
    done
    ```
 
-4. Wybierz **Explore → Alerting → Monitors**, otwórz monitory `kancelaria | …` i sprawdź indeks, filtr `client-kancelaria`, akcję i odbiorcę. Przejdź do edycji monitora i włącz harmonogram **Enable monitor → Update** po akceptacji. Zostaw typy **Per query monitor** i **Per bucket monitor**. Profil laptopów wyłącza Active Response i monitory wykonują tylko powiadomienia.
+4. Przy aktualizacji tego wdrożenia zastąp dotychczasowe definicje **Znaleziska high i critical** oraz **Powtarzające się błędy logowania** plikami odpowiednio `high-findings.json` i `auth-failures-per-source.json`. Użyj `PUT /_plugins/_alerting/monitors/<ID>` z przygotowanym JSON. Pozostałe istniejące monitory aktualizuj również po ID, a do utworzenia nowego monitora `new-critical-finding.json` użyj `POST`. Przed włączeniem nowego monitora krytycznego sprawdź, czy stary monitor raportuje już wyłącznie poziom `high`.
+5. W **Explore → Alerting → Monitors** otwórz monitory `kancelaria | …` i sprawdź indeksy, filtr `client-kancelaria`, akcję i odbiorcę. Po akceptacji włącz harmonogram przez edycję i **Enable monitor → Update**. Zachowaj typy **Per query**, **Per bucket** lub **Per document** wskazane w szablonach.
 
 | Monitor | Kiedy reaguje |
 | --- | --- |
-| Znaleziska high i critical | Co minutę sprawdza ostatnie 5 minut. Powiadomienia mają odstęp co najmniej 15 minut. |
+| Znaleziska high | Co minutę sprawdza ostatnie 5 minut. Powiadomienia mają odstęp co najmniej 15 minut. |
+| Nowe znalezisko critical bez sprawy | Co minutę ocenia nowe lub zaktualizowane dokumenty z jawnie wskazanych strumieni. Warunek `NOT _exists_:wazuh.case.status` wyłącza alert dla dokumentu po otwarciu lub edycji sprawy. Po usunięciu sprawy znalezisko może się ponownie dopasować. |
 | Masowe FIM i błędy logowania | W ciągu 10 minut ten sam agent ma ok. 25 lub więcej różnych zmienionych ścieżek i co najmniej 5 błędów logowania. Licznik unikalnych ścieżek jest przybliżony. |
-| Powtarzające się błędy logowania | W ciągu 10 minut jeden agent widzi co najmniej 8 błędów z tego samego adresu IP. Zdarzenia bez `source.ip` pozostają w znaleziskach i są uwzględniane przez monitor korelacyjny. |
+| Powtarzające się błędy logowania z jednego IP | Co najmniej 8 znalezisk `msp.auth-failure` z jednego adresu IP w ciągu 10 minut, również na kilku laptopach tego samego klienta. Korelacja FIM nadal uwzględnia błędy bez `source.ip`. |
 
-Na istniejącym Indexerze sprawdź w **Dev Tools** poleceniem `GET .opendistro-alerting-alerts/_mapping/field/agg_alert_content.bucket.key*`, czy inne monitory nie utrwaliły klucza kubełka jako `text`. Monitory `composite` zapisują klucz jako obiekt i taki konflikt wymaga uzgodnionej migracji indeksu Alerting z administratorem. [Konwencja monitorów Wazuh 5.0](https://github.com/adampielak/wazuh5-homelab-ruleset/blob/77c21ea7329b5aead020866a389606978a1ad194/README.md#monitors)
+Na istniejącym Indexerze sprawdź w **Dev Tools** poleceniem `GET .opendistro-alerting-alerts/_mapping/field/agg_alert_content.bucket.key*`, czy inne monitory nie utrwaliły klucza kubełka jako `text`. Zachowaj wyłącznie grupowanie `composite` i rozmiar strony co najmniej `1000`. Jeżeli klucz ma typ `text`, wstrzymaj aktywację monitorów kubełkowych i uzgodnij migrację indeksu Alerting z administratorem. [Konwencja monitorów Wazuh 5.0](https://github.com/adampielak/wazuh5-homelab-ruleset/blob/77c21ea7329b5aead020866a389606978a1ad194/README.md#monitors)
 
 Zakończ [testami pilota](05-testy-i-troubleshooting.md) przed wdrożeniem na pozostałe laptopy.
