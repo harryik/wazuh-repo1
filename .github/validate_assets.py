@@ -7,6 +7,7 @@ import re
 from pathlib import Path
 from urllib.request import urlopen
 from uuid import UUID
+from xml.etree import ElementTree
 
 import yaml
 from jsonschema import Draft202012Validator, FormatChecker
@@ -46,6 +47,18 @@ def reference_text(url):
 def indexed_fields(dataset):
     table = reference_text(f"{WCS_EVENTS}/{dataset}/docs/fields.csv")
     return {row["Field"] for row in csv.DictReader(table.splitlines()) if row["Indexed"] == "true"}
+
+
+def validate_agent_conf(path):
+    content = path.read_text(encoding="utf-8-sig")
+    content = re.sub(r"^\s*<\?xml\s+[^?]*\?>", "", content, count=1)
+    try:
+        root = ElementTree.fromstring(f"<config>\n{content}\n</config>")
+    except ElementTree.ParseError as error:
+        raise SystemExit(f"{path.relative_to(ROOT)}: invalid agent.conf XML: {error}") from error
+    for ignore in root.iter("ignore"):
+        value = "".join(ignore.itertext()).rstrip()
+        require(not value.endswith("\\"), path, f"<ignore> must not end with a backslash: {value!r}")
 
 
 def wazuh_rule(rule):
@@ -268,6 +281,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--write-wazuh", action="store_true", help="regenerate the Wazuh import YAML from Sigma")
     args = parser.parse_args()
+    for path in sorted(ROOT.rglob("agent.conf")):
+        validate_agent_conf(path)
     schema = Draft202012Validator(json.loads(reference_text(SIGMA_SCHEMA)), format_checker=FormatChecker())
     event_fields = indexed_fields("main")
     finding_fields = indexed_fields("findings")
@@ -277,7 +292,7 @@ def main():
         validate_monitor(path, finding_fields)
     for path in sorted(ROOT.glob("**/dashboards/*.ndjson")):
         validate_dashboard(path)
-    print("Wazuh assets: SigmaHQ schema, WCS fields, monitor wiring and dashboard references passed.")
+    print("Wazuh assets: agent.conf, SigmaHQ schema, WCS fields, monitor wiring and dashboard references passed.")
 
 
 if __name__ == "__main__":

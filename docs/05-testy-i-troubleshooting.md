@@ -19,7 +19,7 @@ Wykonuj te testy na laptopie pilotażowym i w testowym kanale powiadomień. Uży
      Select-Object TimeCreated, Id, ProviderName, Message
    ```
 
-   W **Explore → Discover** wybierz widok zdarzeń WCS i sprawdź, czy są dostępne `event.code: "6416"` oraz odpowiednia treść `message`. Następnie w **Threat intelligence → Findings** lub **Explore → Discover** na widoku `wazuh-findings-v5-*` poszukaj `wazuh.rule.tags: "msp.usb"`. Reguła wymaga, aby dekoder umieścił identyfikator urządzenia w przeszukiwalnym polu `message`. Gdy 6416 jest widoczne bez identyfikatora w tym polu, sprawdź surowy rekord w **Log test** i dopasuj mapowanie przed wdrożeniem reguły.
+   W **Explore → Discover** sprawdź `event.dataset: "security"` i `event.code: "6416"`. W **Threat intelligence → Findings** lub w widoku `wazuh-findings-v5-*` poszukaj `wazuh.rule.tags: "msp.usb"`. Subskrypcja `Security` w `windows-base` przepuszcza rekordy 6416 z klasy `DiskDrive`, więc obejmuje też inne dyski z tej klasy. Podłącz klawiaturę USB jako próbę ujemną. Filtr działa na laptopie, przed normalizacją. Wklejenie surowego rekordu do **Log test** omija filtr subskrypcji.
 3. **Zmiana dokumentu.** Zaczekaj na pierwszy skan FIM. Utwórz plik w folderze Documents testowego profilu, zaczekaj na rejestrację utworzenia i dopisz tekst. Znalezisko reguły średniej ważności powinno pojawić się po modyfikacji lub usunięciu pliku. Dodaj osobny plik z rozszerzeniem `.locked`, aby potwierdzić regułę `high` i dostarczenie powiadomienia o syntetycznym zdarzeniu. To zwykły tekst z inną końcówką nazwy.
 
    ```powershell

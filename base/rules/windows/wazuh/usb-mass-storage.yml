@@ -1,7 +1,7 @@
 # Plik generowany z ../usb-mass-storage.yml przez .github/validate_assets.py --write-wazuh.
 metadata:
-  title: Podłączenie pamięci masowej USB
-  description: Wykrywa rozpoznanie urządzenia USBSTOR lub UASPSTOR w dzienniku Security.
+  title: Rozpoznanie urządzenia pamięci masowej w Windows
+  description: Wykrywa zdarzenie 6416 z dziennika Security po ograniczeniu subskrypcji agenta do klasy DiskDrive.
   author: MSP
 sigma_id: d48c0f84-53b5-48a5-b80c-587264b1eee9
 status: experimental
@@ -13,14 +13,13 @@ logsource:
   service: security
 detection:
   selection:
-    event.provider: Microsoft-Windows-Security-Auditing
+    event.dataset: security
     event.code: '6416'
-    message|contains:
-      - USBSTOR
-      - UASPSTOR
+    event.category: host
+    event.type: creation
   condition: selection
 falsepositives:
-  - Zatwierdzony pendrive, dysk kopii zapasowych lub nośnik serwisowy.
+  - Zatwierdzony pendrive, dysk kopii zapasowych lub inny nowo rozpoznany dysk klasy DiskDrive.
 tags:
   - attack.exfiltration
   - attack.t1052.001

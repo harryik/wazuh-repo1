@@ -10,8 +10,9 @@ logsource:
   service: terminalservices-remoteconnectionmanager
 detection:
   selection:
-    event.provider: Microsoft-Windows-TerminalServices-RemoteConnectionManager
+    event.dataset: microsoft-windows-terminalservices-remoteconnectionmanager/operational
     event.code: '1149'
+    event.action: logged-in
   condition: selection
 falsepositives:
   - Zatwierdzone połączenie pomocy technicznej albo administracji przez RDP.
