@@ -1,10 +1,13 @@
 # Monitor progowy liczy powtórzenia z tego samego adresu IP w obrębie klienta.
-title: Nieudane logowanie na urządzeniu Windows
-id: c8196593-598b-4dfb-9acd-99791a2d15d9
-taxonomy: wcs
-description: Wykrywa rekord Security 4625, także dla RDP, jeżeli urządzenie zapisze taki rekord.
+metadata:
+  title: Nieudane logowanie na urządzeniu Windows
+  description: Wykrywa rekord Security 4625, także dla RDP, jeżeli urządzenie zapisze taki rekord.
+  author: MSP
+sigma_id: c8196593-598b-4dfb-9acd-99791a2d15d9
 status: experimental
 level: medium
+enabled: true
+taxonomy: wcs
 logsource:
   product: windows
   service: security

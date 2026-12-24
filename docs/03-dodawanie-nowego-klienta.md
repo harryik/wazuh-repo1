@@ -2,22 +2,22 @@
 
 Ta checklista zakłada gotowy stos, działający profil `windows-base`, przygotowany pakiet MSI i uzgodniony zakres monitoringu. Pięć minut dotyczy przygotowania profilu i grupy. Akceptacja dostępu, instalacja oraz testy wymagają osobnego czasu. Przykładowy identyfikator to `biuro-demo`.
 
-1. W katalogu repozytorium utwórz profil na podstawie kancelarii. Identyfikator ma od 1 do 48 znaków i składa się z małych liter ASCII, cyfr i myślników. Powinien zaczynać się literą lub cyfrą.
+1. W katalogu repozytorium utwórz profil na podstawie `example-client`. Identyfikator ma od 1 do 48 znaków i składa się z małych liter ASCII, cyfr i myślników. Powinien zaczynać się literą lub cyfrą.
 
    ```bash
-   cp -r -- clients/kancelaria clients/biuro-demo
-   sed -i 's/client-kancelaria/client-biuro-demo/g' clients/biuro-demo/agent.conf
-   sed -i 's/^CLIENT_ID=kancelaria$/CLIENT_ID=biuro-demo/' clients/biuro-demo/client.env.example
-   git diff --no-index -- clients/kancelaria clients/biuro-demo
+   cp -r -- clients/example-client clients/biuro-demo
+   sed -i 's/example-client/biuro-demo/g' clients/biuro-demo/agent.conf
+   sed -i 's/^CLIENT_ID=example-client$/CLIENT_ID=biuro-demo/' clients/biuro-demo/client.env.example
+   git diff --no-index -- clients/example-client clients/biuro-demo
    ```
 
-   `git diff --no-index` zwraca `1` po znalezieniu różnic. Dopasuj foldery FIM i zakres audytu do nowej firmy. Jeżeli dodajesz wariant reguły FIM, nadaj mu nowe `id` w źródłowym YAML i wygeneruj plik importowy zgodnie z [README](../README.md#wzorce-open-source). Sprawdź `agent.conf` na Managerze.
+   `git diff --no-index` zwraca `1` po znalezieniu różnic. Dopasuj foldery FIM i zakres audytu do nowej firmy. Jeżeli dodajesz wariant reguły FIM, nadaj mu nowe `sigma_id` w pliku YAML przeznaczonym do importu. Sprawdź `agent.conf` na Managerze.
 
    ```bash
    sudo /var/wazuh-manager/bin/verify-agent-conf -f "$PWD/clients/biuro-demo/agent.conf"
    ```
 
-2. W **Agents management → Groups → Add new group** dodaj `client-biuro-demo`. W **Edit group configuration** wklej `clients/biuro-demo/agent.conf` i kliknij **Save**. Grupa `windows-base` jest wspólna. W **Agents management → Enrollment tokens → Create token** utwórz token dla pilota `biuro-demo`, z czasem `1h` i jednym użyciem, zgodnie z [instrukcją pierwszego wdrożenia](02-wdrozenie-kancelaria.md).
+2. W **Agents management → Groups → Add new group** dodaj `client-biuro-demo`. W **Edit group configuration** wklej `clients/biuro-demo/agent.conf` i kliknij **Save**. Grupa `windows-base` jest wspólna. W **Agents management → Enrollment tokens → Create token** utwórz token dla pilota `biuro-demo`, z czasem `1h` i jednym użyciem, zgodnie z [instrukcją pierwszego wdrożenia](02-wdrozenie-pierwszego-klienta.md).
 3. Na pierwszym laptopie uruchom jako administrator z katalogu repozytorium po pobraniu pakietu MSI zgodnie z instrukcją pierwszego wdrożenia.
 
    ```powershell

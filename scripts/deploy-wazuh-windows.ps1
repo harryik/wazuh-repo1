@@ -3,7 +3,7 @@
 .SYNOPSIS
 Instaluje podpisany MSI agenta Wazuh 5.0.0 i opcjonalnie podpisanego Sysmona.
 .DESCRIPTION
-Pobierz pakiety zgodnie z docs/02-wdrozenie-kancelaria.md i uruchom skrypt z katalogu repozytorium.
+Pobierz pakiety zgodnie z docs/02-wdrozenie-pierwszego-klienta.md i uruchom skrypt z katalogu repozytorium.
 ManagerHost ma odpowiadać adresowi zapisanemu w tokenie. MSI używa adresu z tokena.
 #>
 [CmdletBinding(SupportsShouldProcess)]

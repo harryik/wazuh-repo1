@@ -4,7 +4,7 @@ Wykonuj te testy na laptopie pilotażowym i w testowym kanale powiadomień. Uży
 
 ## Testy akceptacyjne
 
-1. **Agent i grupy.** W Windows PowerShell uruchom poniższe polecenia i sprawdź **Agents management → Summary**. Oczekuj `TcpTestSucceeded: True`, usługi `Running`, aktywnego agenta i grup `windows-base` oraz `client-kancelaria`.
+1. **Agent i grupy.** W Windows PowerShell uruchom poniższe polecenia i sprawdź **Agents management → Summary**. Oczekuj `TcpTestSucceeded: True`, usługi `Running`, aktywnego agenta i grup `windows-base` oraz `client-example-client`.
 
    ```powershell
    Test-NetConnection -ComputerName 'siem.example.net' -Port 1517
@@ -51,7 +51,7 @@ Wykonuj te testy na laptopie pilotażowym i w testowym kanale powiadomień. Uży
 
 Po wklejeniu reguł do **Draft** i promocji do **Test** otwórz **Ruleset management → Log test**. Ustaw przestrzeń **Test**, **Location** na `EventChannel` i **Detection → Integration** na `windows`. Wklej jeden cały wiersz XML do **Log event** i uruchom test. Są to przykładowe rekordy EventChannel z nazwami i adresami testowymi. Wklejaj je tylko jako tekst.
 
-Jeżeli **Test** nie ma dekodera głównego, panel użyje przestrzeni **Standard** do normalizacji i wybranej integracji z **Test** do detekcji. To oczekiwany tryb wdrożenia Windows. Jeśli w Test jest już własny dekoder główny, np. dla Suricaty, sprawdź XML w **Standard**, a znormalizowane `output` przekaż jako `input` do natywnego `POST /_plugins/_content_manager/logtest/detection` w **Dev Tools**, podając `space: "test"` i ID integracji `windows` z Test. [API Log test Wazuh 5.0](https://github.com/wazuh/wazuh-indexer-plugins/blob/80468da7966d4cd2620182b47f64949831408a4b/docs/dev/plugins/content-manager-logtest.md#split-endpoints)
+W tym szablonie panel używa **Standard** do normalizacji i wybranej integracji z **Test** do detekcji. Jeżeli instalacja ma własny dekoder główny w **Test**, wykonaj normalizację w **Standard** i przekaż `output` jako `input` do natywnego `POST /_plugins/_content_manager/logtest/detection` w **Dev Tools**. Podaj `space: "test"` i ID integracji `windows` z tej przestrzeni. [API Log test Wazuh 5.0](https://github.com/wazuh/wazuh-indexer-plugins/blob/80468da7966d4cd2620182b47f64949831408a4b/docs/dev/plugins/content-manager-logtest.md#split-endpoints)
 
 ### Security 4625
 
@@ -69,7 +69,7 @@ W **Normalization** oczekuj `event.dataset = "sysmon"`, `event.action = "started
 <Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='Microsoft-Windows-Sysmon' Guid='{5770385F-C22A-43E0-BF4C-06F5698FFBD9}'/><EventID>1</EventID><Version>5</Version><Level>4</Level><Task>1</Task><Opcode>0</Opcode><Keywords>0x8000000000000000</Keywords><TimeCreated SystemTime='2026-12-15T10:05:00.0000000Z'/><EventRecordID>4126</EventRecordID><Execution ProcessID='812' ThreadID='4410'/><Channel>Microsoft-Windows-Sysmon/Operational</Channel><Computer>pilot-windows.example.test</Computer><Security UserID='S-1-5-18'/></System><EventData><Data Name='RuleName'>-</Data><Data Name='UtcTime'>2026-12-15 10:05:00.000</Data><Data Name='ProcessGuid'>{12345678-1000-4000-8000-000000000001}</Data><Data Name='ProcessId'>6700</Data><Data Name='Image'>C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe</Data><Data Name='OriginalFileName'>PowerShell.EXE</Data><Data Name='CommandLine'>powershell.exe -enc JABuAHUAbABsAA==</Data><Data Name='CurrentDirectory'>C:\Users\pilot\Documents\</Data><Data Name='User'>EXAMPLE\pilot</Data><Data Name='LogonGuid'>{12345678-1000-4000-8000-000000000002}</Data><Data Name='LogonId'>0x197e2</Data><Data Name='TerminalSessionId'>1</Data><Data Name='IntegrityLevel'>Medium</Data><Data Name='ParentProcessGuid'>{12345678-1000-4000-8000-000000000003}</Data><Data Name='ParentProcessId'>4340</Data><Data Name='ParentImage'>C:\Windows\explorer.exe</Data><Data Name='ParentCommandLine'>C:\Windows\explorer.exe</Data><Data Name='ParentUser'>EXAMPLE\pilot</Data></EventData></Event>
 ```
 
-Po udanym Log test promuj **Test → Custom** i przypnij reguły do aktywnego detektora tak, jak opisano w [instrukcji wdrożenia](02-wdrozenie-kancelaria.md#3-utwórz-reguły-i-detektory). Sprawdź osobno nowe zdarzenie w indeksie i odpowiadające mu znalezisko. Log test nie zapisuje znaleziska ani alertu.
+Po udanym Log test promuj **Test → Custom** i przypnij reguły do aktywnego detektora tak, jak opisano w [instrukcji wdrożenia](02-wdrozenie-pierwszego-klienta.md#3-utwórz-reguły-i-detektory). Sprawdź osobno nowe zdarzenie w indeksie i odpowiadające mu znalezisko. Log test nie zapisuje znaleziska ani alertu.
 
 ## Co zrobić, gdy nie działa
 
@@ -94,5 +94,15 @@ Po zmianach wejdź na GitHub w **Actions → Walidacja Wazuh 5.0 → odpowiedni 
 
 ```bash
 sudo /var/wazuh-manager/bin/verify-agent-conf -f "$PWD/base/agent/windows-base/agent.conf"
-sudo /var/wazuh-manager/bin/verify-agent-conf -f "$PWD/clients/kancelaria/agent.conf"
+sudo /var/wazuh-manager/bin/verify-agent-conf -f "$PWD/clients/example-client/agent.conf"
 ```
+
+## Skalowanie MSP
+
+Domyślne ustawienia Managera wystarczają do małych wdrożeń. Jeżeli pomiary obciążenia uzasadnią strojenie, sprawdź przygotowany `wazuh-manager-internal-options.conf` poleceniem `python3 wazuh5-tuner.py --check wazuh-manager-internal-options.conf` przed zastosowaniem zmian. Tryb `--check` odczytuje plik i raportuje błędy konfiguracji. [adampielak/wazuh5-tuner](https://github.com/adampielak/wazuh5-tuner)
+
+## Checklista Go-Live
+
+- [ ] Na fizycznym laptopie Windows uruchom `deploy-wazuh-windows.ps1`. Potwierdź status **Active**, obie grupy i pierwsze zdarzenia w Wazuh. [Instalacja laptopa](02-wdrozenie-pierwszego-klienta.md#2-przygotuj-token-i-laptop)
+- [ ] Zaimportuj `msp-client-overview.ndjson` do Dashboardu. W widoku **MSP — przegląd klienta** wybierz `client-example-client` i potwierdź, że widzisz dane tylko tej grupy. [Import dashboardu](02-wdrozenie-pierwszego-klienta.md#4-zaimportuj-dashboard)
+- [ ] Wywołaj testowe znalezisko, np. przez utworzenie pliku `.locked` w pilotażowym folderze FIM. Potwierdź dostarczenie powiadomienia z monitora klienta na docelowy Email, Teams albo Slack. [Testy akceptacyjne](#testy-akceptacyjne)

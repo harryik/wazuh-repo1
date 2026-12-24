@@ -1,17 +1,20 @@
 # Detektor ocenia klasyfikację i nazwę sygnatury Suricaty, bez ingerencji w połączenia.
-title: Suricata — oznaki trojana lub kanału sterowania
-id: e172533c-ff54-4b79-9f2d-c89311197f1b
-taxonomy: wcs
-description: Podnosi priorytet alertu opisującego trojana, C2 lub Command and Control.
+metadata:
+  title: Suricata — oznaki trojana lub kanału sterowania
+  description: Podnosi priorytet alertu opisującego trojana, C2 lub Command and Control.
+  author: MSP
+sigma_id: e172533c-ff54-4b79-9f2d-c89311197f1b
 status: experimental
 level: high
+enabled: true
+taxonomy: wcs
 logsource:
   category: network
   product: suricata
   service: eve
 detection:
   eve:
-    event.dataset: suricata.eve
+    wazuh.integration.name: suricata
     event.kind: alert
   classification:
     rule.category|contains:

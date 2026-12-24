@@ -1,17 +1,20 @@
 # Klasyfikacja pochodzi z zestawu reguł Suricaty użytego na czujniku.
-title: Suricata — możliwe wynoszenie danych
-id: 0c46704c-cf5f-45bc-9c9b-e2ee85001e44
-taxonomy: wcs
-description: Podnosi priorytet rekordów o próbie ujawnienia lub wynoszenia danych.
+metadata:
+  title: Suricata — możliwe wynoszenie danych
+  description: Podnosi priorytet rekordów o próbie ujawnienia lub wynoszenia danych.
+  author: MSP
+sigma_id: 0c46704c-cf5f-45bc-9c9b-e2ee85001e44
 status: experimental
 level: high
+enabled: true
+taxonomy: wcs
 logsource:
   category: network
   product: suricata
   service: eve
 detection:
   eve:
-    event.dataset: suricata.eve
+    wazuh.integration.name: suricata
     event.kind: alert
   classification:
     rule.category|contains:

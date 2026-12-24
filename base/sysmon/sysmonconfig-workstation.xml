@@ -38,9 +38,41 @@
     <!-- ID 11. Oba warunki w każdym Rule muszą być spełnione. -->
     <RuleGroup name="User profile executables" groupRelation="or">
       <FileCreate onmatch="include">
-        <Rule name="Executable or script in a user profile" groupRelation="and">
+        <Rule name="EXE in user profile" groupRelation="and">
           <TargetFilename condition="contains">\Users\</TargetFilename>
-          <TargetFilename condition="end with any">.exe;.dll;.msi;.ps1;.bat;.cmd;.vbs;.js;.hta</TargetFilename>
+          <TargetFilename condition="end with">.exe</TargetFilename>
+        </Rule>
+        <Rule name="DLL in user profile" groupRelation="and">
+          <TargetFilename condition="contains">\Users\</TargetFilename>
+          <TargetFilename condition="end with">.dll</TargetFilename>
+        </Rule>
+        <Rule name="MSI in user profile" groupRelation="and">
+          <TargetFilename condition="contains">\Users\</TargetFilename>
+          <TargetFilename condition="end with">.msi</TargetFilename>
+        </Rule>
+        <Rule name="PowerShell script in user profile" groupRelation="and">
+          <TargetFilename condition="contains">\Users\</TargetFilename>
+          <TargetFilename condition="end with">.ps1</TargetFilename>
+        </Rule>
+        <Rule name="Batch file in user profile" groupRelation="and">
+          <TargetFilename condition="contains">\Users\</TargetFilename>
+          <TargetFilename condition="end with">.bat</TargetFilename>
+        </Rule>
+        <Rule name="CMD script in user profile" groupRelation="and">
+          <TargetFilename condition="contains">\Users\</TargetFilename>
+          <TargetFilename condition="end with">.cmd</TargetFilename>
+        </Rule>
+        <Rule name="VBScript in user profile" groupRelation="and">
+          <TargetFilename condition="contains">\Users\</TargetFilename>
+          <TargetFilename condition="end with">.vbs</TargetFilename>
+        </Rule>
+        <Rule name="JavaScript in user profile" groupRelation="and">
+          <TargetFilename condition="contains">\Users\</TargetFilename>
+          <TargetFilename condition="end with">.js</TargetFilename>
+        </Rule>
+        <Rule name="HTML application in user profile" groupRelation="and">
+          <TargetFilename condition="contains">\Users\</TargetFilename>
+          <TargetFilename condition="end with">.hta</TargetFilename>
         </Rule>
         <TargetFilename condition="contains">\Microsoft\Windows\Start Menu\Programs\Startup\</TargetFilename>
       </FileCreate>
@@ -49,17 +81,25 @@
     <RuleGroup name="Registry autorun" groupRelation="or">
       <RegistryEvent onmatch="include">
         <TargetObject condition="contains any">\CurrentVersion\Run;\Policies\Explorer\Run</TargetObject>
-        <TargetObject condition="end with any">\Winlogon\Shell;\Winlogon\Userinit</TargetObject>
+        <TargetObject condition="end with">\Winlogon\Shell</TargetObject>
+        <TargetObject condition="end with">\Winlogon\Userinit</TargetObject>
+        <TargetObject condition="end with">\User Shell Folders\Startup</TargetObject>
+        <TargetObject condition="end with">\User Shell Folders\Common Startup</TargetObject>
       </RegistryEvent>
     </RuleGroup>
     <!-- ID 22. Zbieraj DNS dla wybranych procesów i katalogów tymczasowych. -->
     <RuleGroup name="Workstation DNS" groupRelation="or">
       <DnsQuery onmatch="include">
-        <Image condition="end with any">\powershell.exe;\pwsh.exe;\mshta.exe;\certutil.exe;\bitsadmin.exe</Image>
+        <Image condition="end with">\powershell.exe</Image>
+        <Image condition="end with">\pwsh.exe</Image>
+        <Image condition="end with">\mshta.exe</Image>
+        <Image condition="end with">\certutil.exe</Image>
+        <Image condition="end with">\bitsadmin.exe</Image>
         <Image condition="contains any">\AppData\Local\Temp\;\Downloads\</Image>
       </DnsQuery>
       <DnsQuery onmatch="exclude">
-        <QueryName condition="end with any">.arpa;.arpa.</QueryName>
+        <QueryName condition="end with">.arpa</QueryName>
+        <QueryName condition="end with">.arpa.</QueryName>
       </DnsQuery>
     </RuleGroup>
   </EventFiltering>

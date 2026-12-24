@@ -1,10 +1,13 @@
 # Zakodowana komenda lub użycie wbudowanego narzędzia z parametrami wartymi sprawdzenia.
-title: Podejrzane uruchomienie PowerShell lub narzędzia systemowego
-id: 7ed68535-865c-46c6-9614-cb1406ae1f27
-taxonomy: wcs
-description: Wykrywa zakodowaną komendę PowerShell i wybrane argumenty certutil, bitsadmin lub mshta.
+metadata:
+  title: Podejrzane uruchomienie PowerShell lub narzędzia systemowego
+  description: Wykrywa zakodowaną komendę PowerShell i wybrane argumenty certutil, bitsadmin lub mshta.
+  author: MSP
+sigma_id: 7ed68535-865c-46c6-9614-cb1406ae1f27
 status: experimental
 level: high
+enabled: true
+taxonomy: wcs
 logsource:
   category: process_creation
   product: windows
@@ -20,10 +23,10 @@ detection:
       - pwsh.exe
   ps_encoded_arg:
     process.args:
-      - '-e'
-      - '-ec'
-      - '-enc'
-      - '-encodedcommand'
+      - -e
+      - -ec
+      - -enc
+      - -encodedcommand
   ps_encoded_command_line:
     process.command_line|contains:
       - ' -enc '
@@ -41,11 +44,12 @@ detection:
   mshta:
     process.name: mshta.exe
     process.command_line|contains:
-      - 'http://'
-      - 'https://'
+      - http://
+      - https://
       - 'javascript:'
       - 'vbscript:'
-  condition: process_start and ((ps_image and (ps_encoded_arg or ps_encoded_command_line)) or certutil or bitsadmin or mshta)
+  condition: process_start and ((ps_image and (ps_encoded_arg or ps_encoded_command_line)) or certutil or bitsadmin
+    or mshta)
 falsepositives:
   - Legalne narzędzia wdrożeniowe, skrypty administratora i obsługa certyfikatów.
 tags:

@@ -35,7 +35,7 @@ jobs:
           done < <(find base clients modules -name agent.conf -print0)
       - name: YAML, SigmaHQ, WCS i zabezpieczenia monitorów composite oraz doc-level
         run: |
-          yamllint --strict .github/workflows base/rules modules/suricata/rules modules/suricata/decoders
+          yamllint --strict .github/workflows base/rules modules/suricata/rules
           python .github/validate_assets.py
       - name: PowerShell
         shell: pwsh

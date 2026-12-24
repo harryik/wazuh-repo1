@@ -1,25 +1,25 @@
-# 02. Wdrożenie kancelarii na pierwszym laptopie
+# 02. Wdrożenie pierwszego klienta
 
 Wykonaj [wymagania i architekturę](01-wymagania-i-architektura.md). W przykładach `siem.example.net` to nazwa Managera z Twojego certyfikatu i tokena. Zacznij pracę na stanowisku testowym bez dokumentów klientów.
 
 ## 1. Utwórz grupy i wgraj konfigurację
 
-1. W Dashboardzie otwórz **Menu → Agents management → Groups → Add new group**. Wpisz `windows-base` i kliknij **Save new group**. Powtórz dla `client-kancelaria`.
+1. W Dashboardzie otwórz **Menu → Agents management → Groups → Add new group**. Wpisz `windows-base` i kliknij **Save new group**. Powtórz dla `client-example-client`.
 2. Pobierz repozytorium na Managerze lub stacji administracyjnej z dostępem do niego.
 
    ```bash
    git clone https://github.com/harryik/wazuh-repo1.git
    cd wazuh-repo1
    sudo /var/wazuh-manager/bin/verify-agent-conf -f "$PWD/base/agent/windows-base/agent.conf"
-   sudo /var/wazuh-manager/bin/verify-agent-conf -f "$PWD/clients/kancelaria/agent.conf"
+   sudo /var/wazuh-manager/bin/verify-agent-conf -f "$PWD/clients/example-client/agent.conf"
    ```
 
-3. W **Agents management → Groups → Edit group configuration** wklej odpowiedni cały plik i kliknij **Save**. Dla `windows-base` użyj `base/agent/windows-base/agent.conf`, dla `client-kancelaria` użyj `clients/kancelaria/agent.conf`. Po zapisaniu pliki są w `/etc/wazuh-manager/shared/windows-base/agent.conf` i `/etc/wazuh-manager/shared/client-kancelaria/agent.conf`.
-4. Sprawdź, czy foldery `Documents` i `Desktop` są pod `C:\Users\NAZWA`. Windows może przekierować te foldery do OneDrive. W takim przypadku dodaj rzeczywiste ścieżki do `clients/kancelaria/agent.conf` i warunków obu reguł FIM przed objęciem tych stacji monitoringiem. Zachowaj `report_changes="no"`, żeby agent nie przekazywał różnic treści dokumentu.
+3. W **Agents management → Groups → Edit group configuration** wklej odpowiedni cały plik i kliknij **Save**. Dla `windows-base` użyj `base/agent/windows-base/agent.conf`, dla `client-example-client` użyj `clients/example-client/agent.conf`. Po zapisaniu pliki są w `/etc/wazuh-manager/shared/windows-base/agent.conf` i `/etc/wazuh-manager/shared/client-example-client/agent.conf`.
+4. Sprawdź, czy foldery `Documents` i `Desktop` są pod `C:\Users\NAZWA`. Windows może przekierować te foldery do OneDrive. W takim przypadku dodaj rzeczywiste ścieżki do `clients/example-client/agent.conf` i warunków obu reguł FIM przed objęciem tych stacji monitoringiem. Zachowaj `report_changes="no"`, żeby agent nie przekazywał różnic treści dokumentu.
 
 ## 2. Przygotuj token i laptop
 
-1. Wybierz **Menu → Agents management → Enrollment tokens → Create token**. W **Address** podaj nazwę Managera. Ustaw **Lifetime** na `1h`, **Enrollments allowed** na `1` i opis `kancelaria-pilot`. Zostaw standardowy port `1517` i domyślną ścieżkę. Przełącznik **Without credential** ma być wyłączony. Kliknij **Create**, skopiuj token do sejfu i zamknij okno. Token pojawia się tylko raz.
+1. Wybierz **Menu → Agents management → Enrollment tokens → Create token**. W **Address** podaj nazwę Managera. Ustaw **Lifetime** na `1h`, **Enrollments allowed** na `1` i opis `example-client-pilot`. Zostaw standardowy port `1517` i domyślną ścieżkę. Przełącznik **Without credential** ma być wyłączony. Kliknij **Create**, skopiuj token do sejfu i zamknij okno. Token pojawia się tylko raz.
 2. Na laptopie w **Windows PowerShell → Uruchom jako administrator** pobierz repozytorium. Zakładamy zainstalowany Git for Windows i dostęp do oficjalnych adresów pobierania.
 
    ```powershell
@@ -50,42 +50,44 @@ Wykonaj [wymagania i architekturę](01-wymagania-i-architektura.md). W przykład
    Copy-Item -LiteralPath .\sysmon.local\Sysmon64.exe -Destination .\Sysmon64.exe
    ```
 
+   Profil zbiera uruchomienia procesów (ID 1) z dwoma wąskimi wykluczeniami systemowymi, ruch i DNS wybranych procesów (ID 3 i 22), tworzenie skryptów i plików wykonywalnych w profilach użytkowników oraz zmiany w katalogach Startup (ID 11), a także wpisy autostartu w rejestrze (ID 12–14). Reguła PowerShell i narzędzi systemowych korzysta z ID 1. Audyt USB, RDP i dokumentów zapewniają odpowiednio kanał Security, kanał RemoteConnectionManager oraz FIM.
+
 5. W tej samej sesji wklej token dopiero w odpowiedzi na pytanie `Read-Host`. Dodaj `-InstallSysmon` do wywołania, jeśli wykonałeś poprzedni krok. Wrapper sprawdza podpis pakietu, uprawnienia, port, kod instalatora i usługę. W czasie pracy MSI argument z tokenem może być widoczny dla uprzywilejowanych narzędzi na laptopie. Użyj krótkiego tokena o jednym użyciu, a po instalacji usuń zmienną sesji poleceniem `Remove-Variable`.
 
    ```powershell
    $pilotToken = Read-Host 'Wklej jednorazowy token Wazuh' -AsSecureString
-   .\scripts\deploy-wazuh-windows.ps1 -ClientId kancelaria -ManagerHost 'siem.example.net' -EnrollmentToken $pilotToken
+   .\scripts\deploy-wazuh-windows.ps1 -ClientId example-client -ManagerHost 'siem.example.net' -EnrollmentToken $pilotToken
    Remove-Variable pilotToken
    Get-Service WazuhSvc
    Select-String -Path 'C:\Program Files (x86)\ossec-agent\ossec.log' -Pattern 'enrollment succeeded'
    ```
 
-6. Wybierz **Agents management → Summary**. Otwórz laptop, potwierdź status **Active** i członkostwo w `windows-base` oraz `client-kancelaria`. Daj kilka minut na synchronizację grup. Na Managerze możesz potwierdzić przypisanie również z terminala.
+6. Wybierz **Agents management → Summary**. Otwórz laptop, potwierdź status **Active** i członkostwo w `windows-base` oraz `client-example-client`. Daj kilka minut na synchronizację grup. Na Managerze możesz potwierdzić przypisanie również z terminala.
 
    ```bash
-   sudo /var/wazuh-manager/bin/agent_groups -l -g client-kancelaria
+   sudo /var/wazuh-manager/bin/agent_groups -l -g client-example-client
    ```
 
 ## 3. Utwórz reguły i detektory
 
 Cykl zmian to **Draft → Test → Custom → Security Analytics Detector**. Dopasowanie w Log test jest próbą. Znalezisko zapisze dopiero aktywny detektor, gdy dopasuje regułę do zdarzenia w indeksie wskazanym w jego konfiguracji.
 
-1. Wejdź w **Ruleset management → Overview**, wybierz przestrzeń **Standard**, sprawdź, czy integracje Windows i FIM są włączone i czy zdarzenia trafiają do `wazuh-events-v5-system-activity`. W **Explore → Discover** wybierz indeks zdarzeń i dodaj filtr `wazuh.agent.groups is client-kancelaria`. Podejrzyj przykładowe `event.code`, `event.provider`, `event.dataset` i `file.path` przed wdrożeniem reguł. Nazwy dostawców i pola zależą od źródła i treści zsynchronizowanej z Wazuh.
+1. Wejdź w **Ruleset management → Overview**, wybierz przestrzeń **Standard**, sprawdź, czy integracje Windows i FIM są włączone i czy zdarzenia trafiają do `wazuh-events-v5-system-activity`. W **Explore → Discover** wybierz indeks zdarzeń i dodaj filtr `wazuh.agent.groups is client-example-client`. Podejrzyj `event.code`, `event.dataset`, `event.action` i `file.path` w zależności od źródła.
 2. Przełącz przestrzeń na **Draft**. W **Overview → Integrations → Actions → Create** utwórz lub wybierz integracje `windows` i `wazuh-fim` z kategorią **System Activity**. Tytuł musi dokładnie odpowiadać `logsource.product` w pliku. W podstawowym wdrożeniu Windows i FIM korzystają z dekoderów przestrzeni **Standard**.
-3. W **Ruleset management → Rules → Actions → Create → YAML Editor** wybierz właściwą integrację i wklej kolejno pliki importowe z `base/rules/windows/wazuh/`. Reguły `fim-*` należą do `wazuh-fim`, pozostałe do `windows`. Przy pierwszym wdrożeniu wybierz **Create rule**. Przy aktualizacji edytuj istniejącą regułę o tej samej nazwie w **Draft**, aby zachować identyfikator nadany przez Wazuh.
+3. W **Ruleset management → Rules → Actions → Create → YAML Editor** wklej kolejno pliki bezpośrednio z [base/rules/windows/](../base/rules/windows/). Dla `fim-*` wybierz `wazuh-fim`, a dla pozostałych reguł `windows`. Przy aktualizacji odszukaj regułę w **Draft** po jej `sigma_id` i edytuj istniejący wpis, aby zachować identyfikator nadany przez Wazuh. Opcjonalne reguły z [modules/suricata/rules/](../modules/suricata/rules/) importuj zgodnie z [instrukcją Suricaty](04-modul-suricata.md#3-znormalizuj-i-wykrywaj-zdarzenia-eve).
 4. W **Ruleset management → Overview → Space actions → Promote** sprawdź zakres zmian i promuj **Draft → Test**, wpisując `promote`. W **Ruleset management → Log test** wybierz **Test** oraz integrację `windows` w sekcji **Detection**. Przejdź przez [przykłady Windows](05-testy-i-troubleshooting.md#przykłady-windows-do-log-test). Po udanych testach wróć do **Overview**, przełącz przestrzeń na **Test** i ponownie użyj **Space actions → Promote**, tym razem do **Custom**.
 5. W **Ruleset management → Detectors → Create detector** utwórz detektory Security Analytics `msp-windows` i `msp-fim`. Dla obu ustaw **Data source → Select indexes/aliases → `wazuh-events-v5-system-activity`**. W sekcji **Rules** wybierz **Space → Custom**, odpowiednio `windows` albo `wazuh-fim` oraz konkretne reguły z repozytorium. Ustaw **Run every → 2 minutes**, zapisz i potwierdź, że detektory są aktywne. Przy aktualizacji sprawdź też wybór reguł w istniejących detektorach.
-6. Poczekaj na nowe zdarzenie z laptopa i cykl detektora. W **Threat intelligence → Threat Hunting → Findings** potwierdź tytuł reguły i grupę `client-kancelaria`. [Oficjalny przepływ Security Analytics](https://documentation.wazuh.com/current/user-manual/data-analysis/detection-workflow.html)
+6. Poczekaj na nowe zdarzenie z laptopa i cykl detektora. W **Threat intelligence → Threat Hunting → Findings** potwierdź tytuł reguły i grupę `client-example-client`. [Oficjalny przepływ Security Analytics](https://documentation.wazuh.com/current/user-manual/data-analysis/detection-workflow.html)
 
 ## 4. Zaimportuj dashboard
 
 1. Pobierz plik [msp-client-overview.ndjson](../base/dashboards/msp-client-overview.ndjson).
 2. Wybierz **Menu → Dashboard management → Saved Objects → Import**. Wskaż plik i kliknij **Import**. Zaimportuj wszystkie powiązane obiekty razem w docelowej przestrzeni Dashboardu.
-3. W **Explore → Dashboards** otwórz **MSP — przegląd klienta**. Ustaw ostatnie 24 godziny. W polu **Grupa klienta** wybierz `client-kancelaria`. Równoważny filtr z paska Dashboardu to **Add filter → `wazuh.agent.groups` → is → `client-kancelaria` → Save**. Panel agentów pokazuje czas ostatniego zdarzenia. Pełny stan połączenia, także agentów bez zdarzeń, sprawdzisz przez **Agents management → Summary**. SCA wyświetla ostatni stan kontroli.
+3. W **Explore → Dashboards** otwórz **MSP — przegląd klienta**. Ustaw ostatnie 24 godziny. W polu **Grupa klienta** wybierz `client-example-client`. Równoważny filtr z paska Dashboardu to **Add filter → `wazuh.agent.groups` → is → `client-example-client` → Save**. Panel agentów pokazuje czas ostatniego zdarzenia. Pełny stan połączenia, także agentów bez zdarzeń, sprawdzisz przez **Agents management → Summary**. SCA wyświetla ostatni stan kontroli.
 
 ## 5. Uruchom natywne powiadomienia
 
-1. Otwórz **Explore → Notifications → Channels → Create channel**. Nazwij kanał `kancelaria-soc`. Wybierz Slack, Microsoft Teams lub Email. Dla Slack/Teams wklej prywatny adres webhooka przeznaczony dla zespołu. Dla Email najpierw przygotuj **Email senders** i **Email recipient groups**, a następnie wybierz konto i grupę odbiorców w kanale. W **Channels** wyślij wiadomość testową. Hasło SMTP przechowuj w natywnym keystore Indexera. [Notifications](https://documentation.wazuh.com/current/user-manual/wazuh-indexer/modules/notifications.html)
+1. Otwórz **Explore → Notifications → Channels → Create channel**. Nazwij kanał `example-client-soc`. Wybierz Slack, Microsoft Teams lub Email. Dla Slack/Teams wklej prywatny adres webhooka przeznaczony dla zespołu. Dla Email najpierw przygotuj **Email senders** i **Email recipient groups**, a następnie wybierz konto i grupę odbiorców w kanale. W **Channels** wyślij wiadomość testową. Hasło SMTP przechowuj w natywnym keystore Indexera. [Notifications](https://documentation.wazuh.com/current/user-manual/wazuh-indexer/modules/notifications.html)
 2. Pobierz identyfikator kanału przez natywne API z terminala na zaufanym hoście z `curl` i `jq`. Ustaw adres, plik CA Indexera i własną nazwę konta. `curl` poprosi o hasło. Wypisywane są tylko ID pasującego kanału. Zachowaj certyfikat CA poza repozytorium.
 
    ```bash
@@ -94,13 +96,13 @@ Cykl zmian to **Draft → Test → Custom → Security Analytics Detector**. Dop
    INDEXER_USER='admin'
    curl --fail-with-body --silent --show-error --cacert "$INDEXER_CA" --user "$INDEXER_USER" \
      "$INDEXER_URL/_plugins/_notifications/configs?max_items=100" \
-     | jq -r '.config_list[] | select(.config.name == "kancelaria-soc") | .config_id'
+     | jq -r '.config_list[] | select(.config.name == "example-client-soc") | .config_id'
    ```
 
 3. Przed importem sprawdź w **Dev Tools** strumienie przez `GET _data_stream/wazuh-findings-v5-*`. Pole `indices` w `new-critical-finding.json` ma zawierać pełne nazwy istniejących strumieni. Jeżeli w Twoim Indexerze brakuje któregoś z nich, użyj lokalnej kopii szablonu z dopasowaną listą. Przy pierwszym wdrożeniu uruchom poniższe polecenie z katalogu repozytorium. Przy aktualizacji przejdź do kroku 4. Wklej uzyskane ID w `CHANNEL_ID`. Szablony importują się jako wyłączone. Zapisz zwrócone identyfikatory monitorów.
 
    ```bash
-   CLIENT_ID='kancelaria'
+   CLIENT_ID='example-client'
    CHANNEL_ID='WKLEJ_ID_KANALU'
    CRITICAL_TEMPLATE='base/alerting/new-critical-finding.json'
    for monitor in base/alerting/*.json; do
@@ -118,7 +120,7 @@ Cykl zmian to **Draft → Test → Custom → Security Analytics Detector**. Dop
    ```
 
 4. Przy aktualizacji tego wdrożenia zastąp dotychczasowe definicje **Znaleziska high i critical** oraz **Powtarzające się błędy logowania** plikami odpowiednio `high-findings.json` i `auth-failures-per-source.json`. Użyj `PUT /_plugins/_alerting/monitors/<ID>` z przygotowanym JSON. Pozostałe istniejące monitory aktualizuj również po ID, a do utworzenia nowego monitora `new-critical-finding.json` użyj `POST`. Przed włączeniem nowego monitora krytycznego sprawdź, czy stary monitor raportuje już wyłącznie poziom `high`.
-5. W **Explore → Alerting → Monitors** otwórz monitory `kancelaria | …` i sprawdź indeksy, filtr `client-kancelaria`, akcję i odbiorcę. Po akceptacji włącz harmonogram przez edycję i **Enable monitor → Update**. Zachowaj typy **Per query**, **Per bucket** lub **Per document** wskazane w szablonach.
+5. W **Explore → Alerting → Monitors** otwórz monitory `example-client | …` i sprawdź indeksy, filtr `client-example-client`, akcję i odbiorcę. Po akceptacji włącz harmonogram przez edycję i **Enable monitor → Update**. Zachowaj typy **Per query**, **Per bucket** lub **Per document** wskazane w szablonach.
 
 | Monitor | Kiedy reaguje |
 | --- | --- |

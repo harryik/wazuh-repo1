@@ -1,6 +1,5 @@
 """Check the deployable JSON, saved objects and Sigma metadata before publication."""
 
-import argparse
 import csv
 import json
 import re
@@ -25,13 +24,10 @@ WCS_EVENTS = (
     "https://raw.githubusercontent.com/wazuh/wazuh-indexer-plugins/"
     "80468da7966d4cd2620182b47f64949831408a4b/wcs/stateless/events"
 )
-RULE_DIRS = (ROOT / "base/rules/windows", ROOT / "modules/suricata/rules")
-INTEGRATIONS = {("windows", "fim"): "wazuh-fim", ("suricata", "eve"): "msp-suricata-eve"}
-
-
-class WazuhYamlDumper(yaml.SafeDumper):
-    def increase_indent(self, flow=False, indentless=False):
-        return super().increase_indent(flow, indentless=False)
+RULE_DIRS = {
+    ROOT / "base/rules/windows": {"windows", "wazuh-fim"},
+    ROOT / "modules/suricata/rules": {"suricata"},
+}
 
 
 def require(condition, path, message):
@@ -61,54 +57,42 @@ def validate_agent_conf(path):
         require(not value.endswith("\\"), path, f"<ignore> must not end with a backslash: {value!r}")
 
 
-def wazuh_rule(rule):
-    # Content Manager assigns its own id. Preserve the Sigma UUID as sigma_id.
-    logsource = rule["logsource"].copy()
-    key = logsource["product"], logsource.get("service")
-    logsource["product"] = INTEGRATIONS.get(key, logsource["product"])
-    # Wazuh 5.0 requires an author when updating an existing Draft rule.
-    return {
-        "metadata": {
-            "title": rule["title"],
-            "description": rule["description"],
-            "author": rule.get("author") or "MSP",
-        },
-        "sigma_id": rule["id"],
-        "status": rule["status"],
-        "level": rule["level"],
-        "enabled": True,
-        "taxonomy": rule["taxonomy"],
-        "logsource": logsource,
-        "detection": rule["detection"],
-        "falsepositives": rule["falsepositives"],
-        "tags": rule["tags"],
-    }
-
-
-def validate_rules(schema, fields, write_wazuh):
+def validate_rules(schema, fields):
     seen = set()
-    for folder in RULE_DIRS:
-        sources = sorted(folder.glob("*.yml"))
-        require(sources, folder, "no Sigma rules found")
-        target = folder / "wazuh"
-        for path in sources:
-            raw = path.read_text(encoding="utf-8")
-            rule = yaml.safe_load(raw)
-            error = next(schema.iter_errors(rule), None)
+    for folder, products in RULE_DIRS.items():
+        paths = sorted(folder.glob("*.yml"))
+        require(paths, folder, "no Wazuh rules found")
+        require(set(paths) == set(folder.rglob("*.yml")), folder, "keep Wazuh rules directly in this folder")
+        for path in paths:
+            rule = yaml.safe_load(path.read_text(encoding="utf-8"))
+            require(isinstance(rule, dict), path, "expected a Wazuh rule object")
+            require(rule.get("enabled") is True, path, "rule must import enabled")
+            metadata = rule.get("metadata")
+            require(isinstance(metadata, dict), path, "missing Wazuh metadata")
+            for key in ("title", "description", "author"):
+                value = metadata.get(key)
+                require(isinstance(value, str) and value.strip(), path, f"metadata.{key} must be a non-empty string")
+            require(not (set(rule) & {"id", "title", "description", "author"}), path, "use Wazuh metadata and sigma_id")
+
+            # Validate the Sigma representation in memory. The file is ready for Wazuh import.
+            sigma = {key: value for key, value in rule.items() if key not in {"metadata", "sigma_id", "enabled"}}
+            sigma.update({key: metadata[key] for key in ("title", "description", "author")})
+            sigma["id"] = rule.get("sigma_id")
+            error = next(schema.iter_errors(sigma), None)
             require(error is None, path, error.message if error else "")
-            identifier = UUID(rule["id"])
-            require(identifier.version == 4 and str(identifier) == rule["id"], path, "expected canonical UUIDv4")
+            identifier = UUID(sigma["id"])
+            require(identifier.version == 4 and str(identifier) == sigma["id"], path, "expected canonical UUIDv4")
             require(identifier not in seen, path, "duplicate Sigma id")
             seen.add(identifier)
             require(rule.get("taxonomy") == "wcs", path, "rules must declare the WCS taxonomy")
             require(rule.get("level") in LEVELS and rule.get("status") in STATUSES, path, "invalid level or status")
             logsource = rule["logsource"]
-            require(logsource.get("product") in {"windows", "suricata"}, path, "invalid logsource.product")
+            require(logsource.get("product") in products, path, "logsource.product must name a supported integration")
             require(logsource.get("category") or logsource.get("service"), path, "specify a category or service")
             require(rule.get("falsepositives"), path, "falsepositives must describe expected benign matches")
             require(any(tag.startswith("attack.") for tag in rule.get("tags", [])), path, "missing ATT&CK tag")
             try:
-                parsed_rule = SigmaCollection.from_yaml(raw).rules[0]
+                parsed_rule = SigmaCollection.from_yaml(yaml.safe_dump(sigma)).rules[0]
                 # Parsing a condition resolves named selections and fails on unknown ones.
                 for condition in parsed_rule.detection.parsed_condition:
                     _ = condition.parsed
@@ -119,27 +103,6 @@ def validate_rules(schema, fields, write_wazuh):
                     require(isinstance(selection, dict), path, f"{name} must match named WCS fields")
                     for field in selection:
                         require(field.split("|")[0] in fields, path, f"non-indexed or unknown WCS event field: {field}")
-
-            output = target / path.name
-            rendered = wazuh_rule(rule)
-            if write_wazuh:
-                target.mkdir(exist_ok=True)
-                header = f"# Plik generowany z ../{path.name} przez .github/validate_assets.py --write-wazuh.\n"
-                content = yaml.dump(rendered, Dumper=WazuhYamlDumper, allow_unicode=True, sort_keys=False, width=110)
-                output.write_text(header + content, encoding="utf-8")
-            require(output.is_file(), path, "missing Wazuh export; run --write-wazuh")
-            require(yaml.safe_load(output.read_text(encoding="utf-8")) == rendered, output, "stale export; run --write-wazuh")
-        require({path.name for path in target.glob("*.yml")} == {path.name for path in sources}, target, "stale export file")
-
-
-def validate_decoders(fields):
-    for path in sorted(ROOT.glob("modules/suricata/decoders/*.yml")):
-        decoder = yaml.safe_load(path.read_text(encoding="utf-8"))
-        require(decoder.get("name", "").startswith("decoder/"), path, "invalid Wazuh decoder name")
-        for stage in decoder.get("normalize", []):
-            for mapping in stage.get("map", []):
-                for field in mapping:
-                    require(field.startswith("_") or field in fields, path, f"unknown decoder target {field}")
 
 
 def validate_monitor(path, fields):
@@ -278,16 +241,12 @@ def validate_dashboard(path):
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--write-wazuh", action="store_true", help="regenerate the Wazuh import YAML from Sigma")
-    args = parser.parse_args()
     for path in sorted(ROOT.rglob("agent.conf")):
         validate_agent_conf(path)
     schema = Draft202012Validator(json.loads(reference_text(SIGMA_SCHEMA)), format_checker=FormatChecker())
     event_fields = indexed_fields("main")
     finding_fields = indexed_fields("findings")
-    validate_rules(schema, event_fields, args.write_wazuh)
-    validate_decoders(event_fields)
+    validate_rules(schema, event_fields)
     for path in sorted(ROOT.glob("base/alerting/*.json")):
         validate_monitor(path, finding_fields)
     for path in sorted(ROOT.glob("**/dashboards/*.ndjson")):

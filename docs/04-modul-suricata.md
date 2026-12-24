@@ -29,17 +29,17 @@ Suricata analizuje ruch widoczny z miejsca podłączenia. W tym szablonie pracuj
 
 ## 2. Przypisz czujnik i włącz natywne zbieranie
 
-1. W **Agents management → Groups → Add new group** dodaj `sensor-kancelaria`. Przypisz agentowi czujnika `client-kancelaria` i `sensor-kancelaria`, np. z **Agents management → Summary**. Konfiguracja Windows ma filtr `os="Windows"`, a konfiguracja Suricaty ma `os="Linux"`.
-2. Na Managerze przygotuj zweryfikowaną treść `agent.conf`. `msp_client` trafia do surowego rekordu JSON EVE jako oznaczenie źródła. Filtr dashboardu i monitorów korzysta z członkostwa w grupie `client-kancelaria` zapisanego w WCS.
+1. W **Agents management → Groups → Add new group** dodaj `sensor-example-client`. Przypisz agentowi czujnika `client-example-client` i `sensor-example-client`, np. z **Agents management → Summary**. Konfiguracja Windows ma filtr `os="Windows"`, a konfiguracja Suricaty ma `os="Linux"`.
+2. Na Managerze przygotuj zweryfikowaną treść `agent.conf`. Etykieta `client=example-client` zostanie dopisana do surowego JSON EVE. Dashboard i monitory korzystają z członkostwa w grupie `client-example-client` zapisanego w WCS.
 
    ```bash
    suricata_conf=$(mktemp)
-   sed 's/{{CLIENT_ID}}/kancelaria/g' modules/suricata/agent.conf > "$suricata_conf"
+   sed 's/{{CLIENT_ID}}/example-client/g' modules/suricata/agent.conf > "$suricata_conf"
    sudo /var/wazuh-manager/bin/verify-agent-conf -f "$suricata_conf"
    cat "$suricata_conf"
    ```
 
-3. Wklej wynik w **Groups → sensor-kancelaria → Edit group configuration → Save**. Na czujniku po kilku minutach sprawdź stan agenta i rejestrowanie źródła.
+3. Wklej wynik w **Groups → sensor-example-client → Edit group configuration → Save**. Na czujniku po kilku minutach sprawdź stan agenta i rejestrowanie źródła.
 
    ```bash
    sudo systemctl is-active wazuh-agent
@@ -50,13 +50,13 @@ Suricata analizuje ruch widoczny z miejsca podłączenia. W tym szablonie pracuj
 
 ## 3. Znormalizuj i wykrywaj zdarzenia EVE
 
-1. W **Ruleset management → Overview → Draft → Integrations → Actions → Create** utwórz integrację `msp-suricata-eve`, kategoria **Security**. W **Ruleset management → Decoders** sprawdź, czy Draft ma już `decoder/core-wazuh-message/0`. Jeżeli nie ma, utwórz dodatkową integrację `msp-core`, kategoria **Other**, i dodaj do niej `modules/suricata/decoders/core-wazuh-message.yml` przez **Decoders → Actions → Create → YAML Editor**. Jeśli istniejący dekoder zapisuje surowy JSON pod inną nazwą pola tymczasowego, zaktualizuj odwołania w `eve-alert.yml` do tej nazwy.
-2. W integracji `msp-suricata-eve` dodaj dekoder `eve-alert.yml` i zaimportuj `trojan-c2.yml` oraz `exfiltration.yml` z `modules/suricata/rules/wazuh/` przez **Rules → Actions → Create → YAML Editor**. Przy aktualizacji użyj edycji istniejących reguł w **Draft**. Przejdź do **Overview → Space actions → Promote** i promuj do **Test**.
-3. W **Ruleset management → Log test** wybierz **Test**, **Integration → msp-suricata-eve**, w **Location** użyj `/var/log/suricata/eve.json` i wklej poniższy syntetyczny rekord. Oczekuj `rule.category` i dopasowania reguły trojana. Adresy należą do zakresów dokumentacyjnych.
+1. W **Ruleset management → Overview → Standard → Integrations** włącz `suricata`. Wbudowany dekoder Wazuh 5.0.0 odczytuje EVE i mapuje sygnaturę oraz kategorię alertu do `rule.name` i `rule.category`.
+2. W **Draft → Integrations** utwórz lub wybierz integrację `suricata` z kategorią **Security** dla własnych reguł. W **Rules → Actions → Create → YAML Editor** wklej `trojan-c2.yml` i `exfiltration.yml` z [modules/suricata/rules/](../modules/suricata/rules/). Przy aktualizacji edytuj istniejące reguły o tych samych `sigma_id`. W **Overview → Space actions → Promote** promuj z **Draft** do **Test**.
+3. W **Ruleset management → Log test** wybierz **Test**, ustaw **Integration** na `suricata`, a **Location** na `/var/log/suricata/eve.json`. Wklej poniższy rekord. W **Normalization** sprawdź `wazuh.integration.name: suricata`, `event.kind: alert` i `rule.category`. W **Detection** oczekuj reguły **Suricata — oznaki trojana lub kanału sterowania**. Adresy w przykładzie pochodzą z zakresów dokumentacyjnych.
 
    ```json
-   {"event_type":"alert","src_ip":"192.0.2.10","dest_ip":"198.51.100.20","alert":{"signature":"MSP synthetic C2 indicator","category":"A Network Trojan was detected"},"msp_client":"kancelaria"}
+   {"timestamp":"2026-12-24T20:06:00.000000+0000","flow_id":1234,"event_type":"alert","src_ip":"192.0.2.10","dest_ip":"198.51.100.20","src_port":52300,"dest_port":443,"proto":"TCP","alert":{"signature":"MSP synthetic C2 indicator","signature_id":1000001,"category":"A Network Trojan was detected","severity":1,"action":"allowed"},"client":"example-client"}
    ```
 
-4. Promuj do **Custom** i w **Ruleset management → Detectors → Create detector** wybierz indeks `wazuh-events-v5-security`, przestrzeń **Custom** i integrację `msp-suricata-eve`. Zaznacz obie reguły i utwórz detektor. Dopasowania otrzymują poziom `high`. W **Explore → Discover** sprawdź `event.dataset: "suricata.eve"` oraz `wazuh.agent.groups: "client-kancelaria"`. Jeżeli standardowa integracja Suricaty jest także włączona, zweryfikuj `wazuh.integration.decoders` i `wazuh.space.name`, żeby rozpoznać oba strumienie przetwarzania.
-5. W **Dashboard management → Saved Objects → Import** dodaj [msp-network-overview.ndjson](../modules/suricata/dashboards/msp-network-overview.ndjson). Otwórz **Explore → Dashboards → MSP — Suricata** i wybierz `client-kancelaria`. Monitor `high/critical` uwzględni znaleziska tego czujnika po przypisaniu grupy i włączeniu monitora klienta.
+4. Promuj z **Test** do **Custom**. W **Ruleset management → Detectors → Create detector** wybierz indeks `wazuh-events-v5-security`, przestrzeń **Custom** i integrację `suricata`. Zaznacz obie reguły i włącz detektor. W **Explore → Discover** sprawdź `wazuh.integration.name: "suricata"` oraz `wazuh.agent.groups: "client-example-client"`. Dopasowania obu reguł otrzymują poziom `high`.
+5. W **Dashboard management → Saved Objects → Import** dodaj [msp-network-overview.ndjson](../modules/suricata/dashboards/msp-network-overview.ndjson). Otwórz **Explore → Dashboards → MSP — Suricata** i wybierz `client-example-client`. Monitor `high/critical` uwzględni znaleziska tego czujnika po przypisaniu grupy i włączeniu monitora klienta.
