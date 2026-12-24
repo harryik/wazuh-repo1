@@ -2,6 +2,7 @@
 metadata:
   title: Suricata — oznaki trojana lub kanału sterowania
   description: Podnosi priorytet alertu opisującego trojana, C2 lub Command and Control.
+  author: MSP
 sigma_id: e172533c-ff54-4b79-9f2d-c89311197f1b
 status: experimental
 level: high

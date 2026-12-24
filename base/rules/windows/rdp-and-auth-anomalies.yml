@@ -1,4 +1,4 @@
-# Jedno nieudane logowanie jest wskazówką. Monitor liczy powtórzenia na tym samym agencie.
+# Monitor progowy liczy powtórzenia z tego samego adresu IP w obrębie klienta.
 title: Nieudane logowanie na urządzeniu Windows
 id: c8196593-598b-4dfb-9acd-99791a2d15d9
 taxonomy: wcs
@@ -10,8 +10,9 @@ logsource:
   service: security
 detection:
   selection:
-    event.provider: Microsoft-Windows-Security-Auditing
+    event.dataset: security
     event.code: '4625'
+    event.action: authentication-failure
   condition: selection
 falsepositives:
   - Pomyłka w haśle, zapisane stare poświadczenia lub odłączony zasób sieciowy.

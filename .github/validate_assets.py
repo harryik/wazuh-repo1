@@ -53,8 +53,13 @@ def wazuh_rule(rule):
     logsource = rule["logsource"].copy()
     key = logsource["product"], logsource.get("service")
     logsource["product"] = INTEGRATIONS.get(key, logsource["product"])
+    # Wazuh 5.0 requires an author when updating an existing Draft rule.
     return {
-        "metadata": {field: rule[field] for field in ("title", "description")},
+        "metadata": {
+            "title": rule["title"],
+            "description": rule["description"],
+            "author": rule.get("author") or "MSP",
+        },
         "sigma_id": rule["id"],
         "status": rule["status"],
         "level": rule["level"],

@@ -2,6 +2,7 @@
 metadata:
   title: Podejrzane uruchomienie PowerShell lub narzędzia systemowego
   description: Wykrywa zakodowaną komendę PowerShell i wybrane argumenty certutil, bitsadmin lub mshta.
+  author: MSP
 sigma_id: 7ed68535-865c-46c6-9614-cb1406ae1f27
 status: experimental
 level: high

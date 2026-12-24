@@ -2,6 +2,7 @@
 metadata:
   title: Podłączenie pamięci masowej USB
   description: Wykrywa rozpoznanie urządzenia USBSTOR lub UASPSTOR w dzienniku Security.
+  author: MSP
 sigma_id: d48c0f84-53b5-48a5-b80c-587264b1eee9
 status: experimental
 level: medium

@@ -2,6 +2,7 @@
 metadata:
   title: Suricata — możliwe wynoszenie danych
   description: Podnosi priorytet rekordów o próbie ujawnienia lub wynoszenia danych.
+  author: MSP
 sigma_id: 0c46704c-cf5f-45bc-9c9b-e2ee85001e44
 status: experimental
 level: high

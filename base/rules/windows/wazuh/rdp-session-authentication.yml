@@ -2,6 +2,7 @@
 metadata:
   title: Zdalne uwierzytelnienie RDP na urządzeniu Windows
   description: Wykrywa rekord 1149 RemoteConnectionManager do porównania z dozwolonym dostępem RDP.
+  author: MSP
 sigma_id: 99a479b5-fb54-4561-aaf0-ca84ae197727
 status: experimental
 level: medium

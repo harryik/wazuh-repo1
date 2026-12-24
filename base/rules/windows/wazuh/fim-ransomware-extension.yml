@@ -2,6 +2,7 @@
 metadata:
   title: Plik z nietypowym rozszerzeniem w profilu Windows
   description: Rejestruje pliki z typowymi nazwami po szyfrowaniu w monitorowanych katalogach dokumentów.
+  author: MSP
 sigma_id: b1c624cc-37c3-478e-a759-fa25dd1e8a9b
 status: experimental
 level: high

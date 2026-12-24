@@ -2,6 +2,7 @@
 metadata:
   title: Nieudane logowanie na urządzeniu Windows
   description: Wykrywa rekord Security 4625, także dla RDP, jeżeli urządzenie zapisze taki rekord.
+  author: MSP
 sigma_id: c8196593-598b-4dfb-9acd-99791a2d15d9
 status: experimental
 level: medium
@@ -12,8 +13,9 @@ logsource:
   service: security
 detection:
   selection:
-    event.provider: Microsoft-Windows-Security-Auditing
+    event.dataset: security
     event.code: '4625'
+    event.action: authentication-failure
   condition: selection
 falsepositives:
   - Pomyłka w haśle, zapisane stare poświadczenia lub odłączony zasób sieciowy.
