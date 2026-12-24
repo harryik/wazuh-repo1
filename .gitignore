@@ -1,0 +1,35 @@
+# Dane wdrożeniowe, poświadczenia i materiały diagnostyczne
+.env
+.env.*
+*.env
+!*.env.example
+!*.env.*.example
+*token*.json
+*.token
+*.secret
+*.secrets
+secrets/
+certs/
+*.pem
+*.crt
+*.cer
+*.csr
+*.key
+*.pfx
+*.p12
+*.jks
+*.log
+*.log.*
+eve.json
+client.keys
+
+# Pakiety, pliki tymczasowe i obiekty ustawione na żywą instalację
+*.msi
+*.exe
+*.zip
+*.tar.gz
+*.local
+*.local.*
+__pycache__/
+.venv/
+.DS_Store
