@@ -11,7 +11,7 @@ Ta checklista zakłada gotowy stos, działający profil `windows-base`, przygoto
    git diff --no-index -- clients/kancelaria clients/biuro-demo
    ```
 
-   `git diff --no-index` zwraca `1` po znalezieniu różnic. Dopasuj foldery FIM i zakres audytu do nowej firmy. Jeżeli zmieniasz standardowe lokalizacje, dopasuj reguły FIM lub utwórz ich warianty z nowymi `sigma_id`. Sprawdź `agent.conf` na Managerze.
+   `git diff --no-index` zwraca `1` po znalezieniu różnic. Dopasuj foldery FIM i zakres audytu do nowej firmy. Jeżeli dodajesz wariant reguły FIM, nadaj mu nowe `id` w źródłowym YAML i wygeneruj plik importowy zgodnie z [README](../README.md#wzorce-open-source). Sprawdź `agent.conf` na Managerze.
 
    ```bash
    sudo /var/wazuh-manager/bin/verify-agent-conf -f "$PWD/clients/biuro-demo/agent.conf"

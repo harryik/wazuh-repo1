@@ -1,13 +1,13 @@
 # 6416 obejmuje różne urządzenia zewnętrzne. Wskazanie USBSTOR/UASPSTOR zawęża do pamięci masowej.
-metadata:
-  title: Podłączenie pamięci masowej USB
-  description: Wykrywa rozpoznanie urządzenia USBSTOR lub UASPSTOR w dzienniku Security.
-sigma_id: d48c0f84-53b5-48a5-b80c-587264b1eee9
+title: Podłączenie pamięci masowej USB
+id: d48c0f84-53b5-48a5-b80c-587264b1eee9
+taxonomy: wcs
+description: Wykrywa rozpoznanie urządzenia USBSTOR lub UASPSTOR w dzienniku Security.
 status: experimental
 level: medium
-enabled: true
 logsource:
   product: windows
+  service: security
 detection:
   selection:
     event.provider: Microsoft-Windows-Security-Auditing
@@ -16,5 +16,9 @@ detection:
       - USBSTOR
       - UASPSTOR
   condition: selection
+falsepositives:
+  - Zatwierdzony pendrive, dysk kopii zapasowych lub nośnik serwisowy.
 tags:
+  - attack.exfiltration
+  - attack.t1052.001
   - msp.usb

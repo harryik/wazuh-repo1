@@ -1,0 +1,29 @@
+# Plik generowany z ../exfiltration.yml przez .github/validate_assets.py --write-wazuh.
+metadata:
+  title: Suricata — możliwe wynoszenie danych
+  description: Podnosi priorytet rekordów o próbie ujawnienia lub wynoszenia danych.
+sigma_id: 0c46704c-cf5f-45bc-9c9b-e2ee85001e44
+status: experimental
+level: high
+enabled: true
+taxonomy: wcs
+logsource:
+  category: network
+  product: msp-suricata-eve
+  service: eve
+detection:
+  eve:
+    event.dataset: suricata.eve
+    event.kind: alert
+  classification:
+    rule.category|contains:
+      - Information Leak
+      - Exfiltration
+  signature:
+    rule.name|contains: Exfiltration
+  condition: eve and (classification or signature)
+falsepositives:
+  - Zatwierdzony transfer kopii zapasowych lub udostępnianie dokumentów rozpoznane przez sygnaturę.
+tags:
+  - attack.exfiltration
+  - msp.suricata-exfiltration

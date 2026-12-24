@@ -1,13 +1,15 @@
 # Modyfikacje i usunięcia dokumentów w monitorowanych katalogach profilu Windows.
-metadata:
-  title: Zmiana lub usunięcie dokumentu w profilu Windows
-  description: Rejestruje metadane zdarzeń FIM na dokumentach w folderach Documents i Desktop.
-sigma_id: bf063a8a-7aa4-46db-af97-64305409b230
+title: Zmiana lub usunięcie dokumentu w profilu Windows
+id: bf063a8a-7aa4-46db-af97-64305409b230
+taxonomy: wcs
+description: Rejestruje metadane zdarzeń FIM na dokumentach w folderach Documents i Desktop.
 status: experimental
 level: medium
-enabled: true
 logsource:
-  product: wazuh-fim
+  category: file_event
+  product: windows
+  service: fim
+  definition: Zdarzenia Wazuh FIM z profilów Windows.
 detection:
   fim:
     event.dataset: wazuh.fim
@@ -29,5 +31,9 @@ detection:
       - .rtf
       - .txt
   condition: fim
+falsepositives:
+  - Zapis dokumentu, porządki na pulpicie lub synchronizacja plików.
 tags:
+  - attack.impact
+  - attack.t1486
   - msp.sensitive-fim

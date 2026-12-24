@@ -51,7 +51,7 @@ Suricata analizuje ruch widoczny z miejsca podłączenia. W tym szablonie pracuj
 ## 3. Znormalizuj i wykrywaj zdarzenia EVE
 
 1. W **Ruleset management → Overview → Draft → Integrations → Actions → Create** utwórz integrację `msp-suricata-eve`, kategoria **Security**. W **Ruleset management → Decoders** sprawdź, czy Draft ma już `decoder/core-wazuh-message/0`. Jeżeli nie ma, utwórz dodatkową integrację `msp-core`, kategoria **Other**, i dodaj do niej `modules/suricata/decoders/core-wazuh-message.yml` przez **Decoders → Actions → Create → YAML Editor**. Jeśli istniejący dekoder zapisuje surowy JSON pod inną nazwą pola tymczasowego, zaktualizuj odwołania w `eve-alert.yml` do tej nazwy.
-2. W integracji `msp-suricata-eve` dodaj dekoder `eve-alert.yml` i reguły `trojan-c2.yml` oraz `exfiltration.yml` przez **Rules → Actions → Create → YAML Editor**. Przejdź do **Overview → Space actions → Promote** i promuj do **Test**.
+2. W integracji `msp-suricata-eve` dodaj dekoder `eve-alert.yml` i zaimportuj `trojan-c2.yml` oraz `exfiltration.yml` z `modules/suricata/rules/wazuh/` przez **Rules → Actions → Create → YAML Editor**. Przy aktualizacji użyj edycji istniejących reguł w **Draft**. Przejdź do **Overview → Space actions → Promote** i promuj do **Test**.
 3. W **Ruleset management → Log test** wybierz **Test**, **Integration → msp-suricata-eve**, w **Location** użyj `/var/log/suricata/eve.json` i wklej poniższy syntetyczny rekord. Oczekuj `rule.category` i dopasowania reguły trojana. Adresy należą do zakresów dokumentacyjnych.
 
    ```json

@@ -1,13 +1,15 @@
 # Rozszerzenie jest wskazówką do sprawdzenia, również gdy utworzył je legalny program.
-metadata:
-  title: Plik z nietypowym rozszerzeniem w profilu Windows
-  description: Rejestruje pliki z typowymi nazwami po szyfrowaniu w monitorowanych katalogach dokumentów.
-sigma_id: b1c624cc-37c3-478e-a759-fa25dd1e8a9b
+title: Plik z nietypowym rozszerzeniem w profilu Windows
+id: b1c624cc-37c3-478e-a759-fa25dd1e8a9b
+taxonomy: wcs
+description: Rejestruje pliki z typowymi nazwami po szyfrowaniu w monitorowanych katalogach dokumentów.
 status: experimental
 level: high
-enabled: true
 logsource:
-  product: wazuh-fim
+  category: file_event
+  product: windows
+  service: fim
+  definition: Zdarzenia Wazuh FIM z profilów Windows.
 detection:
   fim:
     event.dataset: wazuh.fim
@@ -23,6 +25,10 @@ detection:
       - .encrypted
       - .crypt
   condition: fim
+falsepositives:
+  - Zatwierdzone szyfrowanie, archiwizacja lub plik syntetyczny z testu pilota.
 tags:
+  - attack.impact
+  - attack.t1486
   - msp.sensitive-fim
   - msp.ransomware-extension

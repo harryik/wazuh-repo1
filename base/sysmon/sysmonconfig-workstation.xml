@@ -1,9 +1,28 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!--
+  Adaptacja SwiftOnSecurity/sysmon-config, profil 74 (2021-07-08), CC BY 4.0.
+  Źródło: https://github.com/SwiftOnSecurity/sysmon-config/blob/1836897f12fbd6a0a473665ef6abc34a6b497e31/sysmonconfig-export.xml
+  Licencja: https://creativecommons.org/licenses/by/4.0/
+  Zmiany MSP: wąskie wykluczenia procesów, ograniczony ruch i DNS, wybrane
+  pliki wykonywalne i autostarty oraz skrót SHA256 dla laptopów biurowych.
+-->
 <Sysmon schemaversion="4.90">
   <HashAlgorithms>SHA256</HashAlgorithms>
+  <CheckRevocation />
   <EventFiltering>
-    <!-- ID 1. Pusta lista wykluczeń pozwala widzieć zwykłe i podejrzane procesy. -->
-    <ProcessCreate onmatch="exclude" />
+    <!-- ID 1. Pomijaj tylko znane wywołania systemowe z oczekiwanej ścieżki. -->
+    <RuleGroup name="Workstation process noise" groupRelation="or">
+      <ProcessCreate onmatch="exclude">
+        <Rule name="Windows Search service startup" groupRelation="and">
+          <Image condition="is">C:\Windows\System32\SearchIndexer.exe</Image>
+          <CommandLine condition="is">C:\Windows\System32\SearchIndexer.exe /Embedding</CommandLine>
+        </Rule>
+        <Rule name="Windows Error Reporting upload" groupRelation="and">
+          <Image condition="is">C:\Windows\System32\wermgr.exe</Image>
+          <CommandLine condition="is">C:\Windows\System32\wermgr.exe -upload</CommandLine>
+        </Rule>
+      </ProcessCreate>
+    </RuleGroup>
     <!-- ID 3. Połączenia z narzędzi skryptowych i plików uruchomionych z profilu. -->
     <RuleGroup name="Workstation network" groupRelation="or">
       <NetworkConnect onmatch="include">
@@ -23,20 +42,24 @@
           <TargetFilename condition="contains">\Users\</TargetFilename>
           <TargetFilename condition="end with any">.exe;.dll;.msi;.ps1;.bat;.cmd;.vbs;.js;.hta</TargetFilename>
         </Rule>
+        <TargetFilename condition="contains">\Microsoft\Windows\Start Menu\Programs\Startup\</TargetFilename>
       </FileCreate>
     </RuleGroup>
     <!-- RegistryEvent obejmuje też ID 14, jeżeli zmiana nazwy spełnia filtr. -->
     <RuleGroup name="Registry autorun" groupRelation="or">
       <RegistryEvent onmatch="include">
-        <TargetObject condition="contains any">\CurrentVersion\Run\;\CurrentVersion\RunOnce\</TargetObject>
-        <TargetObject condition="end with any">\CurrentVersion\Run;\CurrentVersion\RunOnce</TargetObject>
+        <TargetObject condition="contains any">\CurrentVersion\Run;\Policies\Explorer\Run</TargetObject>
+        <TargetObject condition="end with any">\Winlogon\Shell;\Winlogon\Userinit</TargetObject>
       </RegistryEvent>
     </RuleGroup>
-    <!-- ID 22. Przeglądarki generują wyjątkowo dużo zapytań DNS. -->
+    <!-- ID 22. Zbieraj DNS dla wybranych procesów i katalogów tymczasowych. -->
     <RuleGroup name="Workstation DNS" groupRelation="or">
+      <DnsQuery onmatch="include">
+        <Image condition="end with any">\powershell.exe;\pwsh.exe;\mshta.exe;\certutil.exe;\bitsadmin.exe</Image>
+        <Image condition="contains any">\AppData\Local\Temp\;\Downloads\</Image>
+      </DnsQuery>
       <DnsQuery onmatch="exclude">
-        <Image condition="end with any">\chrome.exe;\msedge.exe;\firefox.exe;\brave.exe</Image>
-        <QueryName condition="end with">.local</QueryName>
+        <QueryName condition="end with any">.arpa;.arpa.</QueryName>
       </DnsQuery>
     </RuleGroup>
   </EventFiltering>

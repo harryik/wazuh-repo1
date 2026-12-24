@@ -66,7 +66,7 @@ Wykonuj te testy na laptopie pilotażowym i w testowym kanale powiadomień. Uży
 
 ## Walidacja plików
 
-Po zmianach wejdź na GitHub w **Actions → Walidacja Wazuh 5.0 → odpowiedni przebieg**. Sprawdź etapy XML, YAML, JSON/NDJSON, PowerShell oraz gitleaks. Dla centralnej konfiguracji na Managerze dodatkowo uruchom:
+Po zmianach wejdź na GitHub w **Actions → Walidacja Wazuh 5.0 → odpowiedni przebieg**. Sprawdź etapy XML, SigmaHQ i WCS, JSON/NDJSON, PowerShell oraz gitleaks. Zadanie `alerting` uruchamia wszystkie trzy monitory w testowym OpenSearch 3.6.0 i sprawdza próg, filtr klienta i wygasanie okna. Import reguł przez Content Manager i działanie Sysmona zweryfikuj na pilocie. Dla centralnej konfiguracji na Managerze dodatkowo uruchom:
 
 ```bash
 sudo /var/wazuh-manager/bin/verify-agent-conf -f "$PWD/base/agent/windows-base/agent.conf"

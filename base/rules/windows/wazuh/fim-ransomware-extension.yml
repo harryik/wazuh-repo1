@@ -1,0 +1,36 @@
+# Plik generowany z ../fim-ransomware-extension.yml przez .github/validate_assets.py --write-wazuh.
+metadata:
+  title: Plik z nietypowym rozszerzeniem w profilu Windows
+  description: Rejestruje pliki z typowymi nazwami po szyfrowaniu w monitorowanych katalogach dokumentów.
+sigma_id: b1c624cc-37c3-478e-a759-fa25dd1e8a9b
+status: experimental
+level: high
+enabled: true
+taxonomy: wcs
+logsource:
+  category: file_event
+  product: wazuh-fim
+  service: fim
+  definition: Zdarzenia Wazuh FIM z profilów Windows.
+detection:
+  fim:
+    event.dataset: wazuh.fim
+    event.action:
+      - created
+      - modified
+    file.path|startswith: c:\users\
+    file.path|contains:
+      - \documents\
+      - \desktop\
+    file.path|endswith:
+      - .locked
+      - .encrypted
+      - .crypt
+  condition: fim
+falsepositives:
+  - Zatwierdzone szyfrowanie, archiwizacja lub plik syntetyczny z testu pilota.
+tags:
+  - attack.impact
+  - attack.t1486
+  - msp.sensitive-fim
+  - msp.ransomware-extension

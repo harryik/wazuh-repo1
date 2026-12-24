@@ -19,3 +19,17 @@ Zacznij na jednym laptopie testowym. Agent ma grupę wspólną `windows-base` i 
 5. [Testy i troubleshooting](docs/05-testy-i-troubleshooting.md) — sprawdź każdy etap i znajdź przyczynę błędów.
 
 `base/` zawiera ustawienia wspólne, `clients/` profile firm, `modules/` dodatki, a `scripts/` wrapper oficjalnego instalatora Windows. GitHub Actions sprawdza poprawność plików i skanuje historię pod kątem sekretów. Akceptację konfiguracji, import i poprawne dopasowanie reguł sprawdza się na pilotażowej instalacji Wazuh 5.0.0.
+
+## Wzorce open source
+
+- Wybrane filtry procesów, autostartu i DNS w profilu Sysmon pochodzą z profilu 74 na licencji CC BY 4.0. Zasady dostosowano do laptopów biurowych. [SwiftOnSecurity/sysmon-config](https://github.com/SwiftOnSecurity/sysmon-config/tree/1836897f12fbd6a0a473665ef6abc34a6b497e31)
+- Reguły źródłowe używają składni Sigma z taksonomią WCS i stabilnym `id`. Wazuh 5.0 importuje pliki z podkatalogów `wazuh/`, gdzie ten sam UUID zapisany jest w `sigma_id`, a `logsource.product` wskazuje integrację. CI sprawdza schemat SigmaHQ i pola względem WCS 5.0.0. [SigmaHQ/sigma](https://github.com/SigmaHQ/sigma) · [Format reguł Wazuh](https://documentation.wazuh.com/current/user-manual/wazuh-indexer/wazuh-sigma-rules.html)
+- Monitory progowe korzystają z `composite` oraz zgodnych progów w selektorze i wyzwalaczu. CI sprawdza je przez API Alerting na testowym OpenSearch 3.6.0 z syntetycznymi danymi wielu klientów. [adampielak/wazuh5-homelab-ruleset](https://github.com/adampielak/wazuh5-homelab-ruleset/tree/77c21ea7329b5aead020866a389606978a1ad194)
+
+Po zmianie źródłowej reguły odtwórz pliki importowe z katalogu repozytorium i zapisz obie wersje w tym samym commicie.
+
+```bash
+python3 -m venv .venv
+.venv/bin/python -m pip install PyYAML==6.0.5 jsonschema==4.26.0 pySigma==2.5.0
+.venv/bin/python .github/validate_assets.py --write-wazuh
+```

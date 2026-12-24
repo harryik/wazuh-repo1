@@ -1,24 +1,30 @@
 # Zakodowana komenda lub użycie wbudowanego narzędzia z parametrami wartymi sprawdzenia.
-metadata:
-  title: Podejrzane uruchomienie PowerShell lub narzędzia systemowego
-  description: Wykrywa zakodowaną komendę PowerShell i wybrane argumenty certutil, bitsadmin lub mshta.
-sigma_id: 7ed68535-865c-46c6-9614-cb1406ae1f27
+title: Podejrzane uruchomienie PowerShell lub narzędzia systemowego
+id: 7ed68535-865c-46c6-9614-cb1406ae1f27
+taxonomy: wcs
+description: Wykrywa zakodowaną komendę PowerShell i wybrane argumenty certutil, bitsadmin lub mshta.
 status: experimental
 level: high
-enabled: true
 logsource:
+  category: process_creation
   product: windows
 detection:
   process_start:
-    event.code:
-      - '1'
-      - '4688'
-    event.category: process
+    event.dataset:
+      - sysmon
+      - security
+    event.action: started
   ps_image:
     process.name:
       - powershell.exe
       - pwsh.exe
-  ps_encoded:
+  ps_encoded_arg:
+    process.args:
+      - '-e'
+      - '-ec'
+      - '-enc'
+      - '-encodedcommand'
+  ps_encoded_command_line:
     process.command_line|contains:
       - ' -enc '
       - ' -encodedcommand '
@@ -39,7 +45,12 @@ detection:
       - 'https://'
       - 'javascript:'
       - 'vbscript:'
-  condition: process_start and ((ps_image and ps_encoded) or certutil or bitsadmin or mshta)
+  condition: process_start and ((ps_image and (ps_encoded_arg or ps_encoded_command_line)) or certutil or bitsadmin or mshta)
+falsepositives:
+  - Legalne narzędzia wdrożeniowe, skrypty administratora i obsługa certyfikatów.
 tags:
-  - msp.windows-execution
+  - attack.execution
   - attack.t1059.001
+  - attack.t1197
+  - attack.t1218.005
+  - msp.windows-execution

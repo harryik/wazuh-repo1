@@ -48,9 +48,9 @@
             }
           },
           "aggregations": {
-            "composite_agg": {
+            "by_agent_source": {
               "composite": {
-                "size": 100,
+                "size": 1000,
                 "sources": [
                   {
                     "agent": {
@@ -69,11 +69,12 @@
                 ]
               },
               "aggs": {
-                "failed": {
-                  "filter": {
-                    "term": {
-                      "wazuh.rule.tags": "msp.auth-failure"
-                    }
+                "over": {
+                  "bucket_selector": {
+                    "buckets_path": {
+                      "failed": "_count"
+                    },
+                    "script": "params.failed >= 8"
                   }
                 }
               }
@@ -90,9 +91,9 @@
         "severity": "1",
         "condition": {
           "buckets_path": {
-            "failed": "failed._count"
+            "failed": "_count"
           },
-          "parent_bucket_path": "composite_agg",
+          "parent_bucket_path": "by_agent_source",
           "script": {
             "source": "params.failed >= 8",
             "lang": "painless"
@@ -111,11 +112,7 @@
               "source": "Wazuh | {{CLIENT_ID}}. Monitor: {{ctx.monitor.name}}. Warunek: {{ctx.trigger.name}}. Sprawdź Explore > Alerting w portalu SOC.",
               "lang": "mustache"
             },
-            "throttle_enabled": true,
-            "throttle": {
-              "value": 15,
-              "unit": "MINUTES"
-            },
+            "throttle_enabled": false,
             "action_execution_policy": {
               "action_execution_scope": {
                 "per_alert": {
