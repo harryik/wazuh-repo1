@@ -1,0 +1,28 @@
+# Rozszerzenie jest wskazówką do sprawdzenia, również gdy utworzył je legalny program.
+metadata:
+  title: Plik z nietypowym rozszerzeniem w profilu Windows
+  description: Rejestruje pliki z typowymi nazwami po szyfrowaniu w monitorowanych katalogach dokumentów.
+sigma_id: b1c624cc-37c3-478e-a759-fa25dd1e8a9b
+status: experimental
+level: high
+enabled: true
+logsource:
+  product: wazuh-fim
+detection:
+  fim:
+    event.dataset: wazuh.fim
+    event.action:
+      - created
+      - modified
+    file.path|startswith: 'c:\users\'
+    file.path|contains:
+      - '\documents\'
+      - '\desktop\'
+    file.path|endswith:
+      - .locked
+      - .encrypted
+      - .crypt
+  condition: fim
+tags:
+  - msp.sensitive-fim
+  - msp.ransomware-extension

@@ -1,0 +1,86 @@
+{
+  "type": "monitor",
+  "name": "{{CLIENT_ID}} | Znaleziska high i critical",
+  "monitor_type": "query_level_monitor",
+  "enabled": false,
+  "schedule": {
+    "period": {
+      "interval": 1,
+      "unit": "MINUTES"
+    }
+  },
+  "inputs": [
+    {
+      "search": {
+        "indices": [
+          "wazuh-findings-v5-*"
+        ],
+        "query": {
+          "size": 0,
+          "track_total_hits": 1,
+          "query": {
+            "bool": {
+              "filter": [
+                {
+                  "term": {
+                    "wazuh.agent.groups": "client-{{CLIENT_ID}}"
+                  }
+                },
+                {
+                  "range": {
+                    "@timestamp": {
+                      "gte": "{{period_end}}||-5m",
+                      "lte": "{{period_end}}",
+                      "format": "epoch_millis"
+                    }
+                  }
+                },
+                {
+                  "terms": {
+                    "wazuh.rule.level": [
+                      "high",
+                      "critical"
+                    ]
+                  }
+                }
+              ]
+            }
+          }
+        }
+      }
+    }
+  ],
+  "triggers": [
+    {
+      "query_level_trigger": {
+        "name": "Znalezisko high lub critical",
+        "severity": "1",
+        "condition": {
+          "script": {
+            "source": "return ctx.results[0].hits.total.value > 0;",
+            "lang": "painless"
+          }
+        },
+        "actions": [
+          {
+            "name": "Powiadomienie o poważnym znalezisku",
+            "destination_id": "{{CHANNEL_ID}}",
+            "subject_template": {
+              "source": "Wazuh | {{CLIENT_ID}} | {{ctx.trigger.name}}",
+              "lang": "mustache"
+            },
+            "message_template": {
+              "source": "Wazuh | {{CLIENT_ID}}. Monitor: {{ctx.monitor.name}}. Warunek: {{ctx.trigger.name}}. Sprawdź Explore > Alerting w portalu SOC.",
+              "lang": "mustache"
+            },
+            "throttle_enabled": true,
+            "throttle": {
+              "value": 15,
+              "unit": "MINUTES"
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

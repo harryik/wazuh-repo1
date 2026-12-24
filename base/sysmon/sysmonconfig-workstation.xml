@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Sysmon schemaversion="4.90">
+  <HashAlgorithms>SHA256</HashAlgorithms>
+  <EventFiltering>
+    <!-- ID 1. Pusta lista wykluczeń pozwala widzieć zwykłe i podejrzane procesy. -->
+    <ProcessCreate onmatch="exclude" />
+    <!-- ID 3. Połączenia z narzędzi skryptowych i plików uruchomionych z profilu. -->
+    <RuleGroup name="Workstation network" groupRelation="or">
+      <NetworkConnect onmatch="include">
+        <Image condition="end with">\powershell.exe</Image>
+        <Image condition="end with">\pwsh.exe</Image>
+        <Image condition="end with">\mshta.exe</Image>
+        <Image condition="end with">\certutil.exe</Image>
+        <Image condition="end with">\bitsadmin.exe</Image>
+        <Image condition="contains">\AppData\Local\Temp\</Image>
+        <Image condition="contains">\Downloads\</Image>
+      </NetworkConnect>
+    </RuleGroup>
+    <!-- ID 11. Oba warunki w każdym Rule muszą być spełnione. -->
+    <RuleGroup name="User profile executables" groupRelation="or">
+      <FileCreate onmatch="include">
+        <Rule name="Executable or script in a user profile" groupRelation="and">
+          <TargetFilename condition="contains">\Users\</TargetFilename>
+          <TargetFilename condition="end with any">.exe;.dll;.msi;.ps1;.bat;.cmd;.vbs;.js;.hta</TargetFilename>
+        </Rule>
+      </FileCreate>
+    </RuleGroup>
+    <!-- RegistryEvent obejmuje też ID 14, jeżeli zmiana nazwy spełnia filtr. -->
+    <RuleGroup name="Registry autorun" groupRelation="or">
+      <RegistryEvent onmatch="include">
+        <TargetObject condition="contains any">\CurrentVersion\Run\;\CurrentVersion\RunOnce\</TargetObject>
+        <TargetObject condition="end with any">\CurrentVersion\Run;\CurrentVersion\RunOnce</TargetObject>
+      </RegistryEvent>
+    </RuleGroup>
+    <!-- ID 22. Przeglądarki generują wyjątkowo dużo zapytań DNS. -->
+    <RuleGroup name="Workstation DNS" groupRelation="or">
+      <DnsQuery onmatch="exclude">
+        <Image condition="end with any">\chrome.exe;\msedge.exe;\firefox.exe;\brave.exe</Image>
+        <QueryName condition="end with">.local</QueryName>
+      </DnsQuery>
+    </RuleGroup>
+  </EventFiltering>
+</Sysmon>

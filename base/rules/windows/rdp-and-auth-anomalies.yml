@@ -1,0 +1,17 @@
+# Jedno nieudane logowanie jest wskazówką. Monitor liczy powtórzenia na tym samym agencie.
+metadata:
+  title: Nieudane logowanie na urządzeniu Windows
+  description: Wykrywa rekord Security 4625, także dla RDP, jeżeli urządzenie zapisze taki rekord.
+sigma_id: c8196593-598b-4dfb-9acd-99791a2d15d9
+status: experimental
+level: medium
+enabled: true
+logsource:
+  product: windows
+detection:
+  selection:
+    event.provider: Microsoft-Windows-Security-Auditing
+    event.code: '4625'
+  condition: selection
+tags:
+  - msp.auth-failure
