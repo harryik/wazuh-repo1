@@ -36,11 +36,13 @@ def sample(agent, tag, age=2, group="client-ci", level="medium", **fields):
 
 
 def files(count, agent, **options):
-    return [sample(agent, "msp.sensitive-fim", file={"path": f"c:/test/{n}.docx"}, **options) for n in range(count)]
+    return [sample(agent, "msp.sensitive-fim", level="informational",
+                   file={"path": f"c:/test/{n}.docx"}, **options) for n in range(count)]
 
 
 def failures(count, agent, ip="192.0.2.10", **options):
-    return [sample(agent, "msp.auth-failure", source={"ip": ip}, **options) for _ in range(count)]
+    return [sample(agent, "msp.auth-failure", level="informational", source={"ip": ip}, **options)
+            for _ in range(count)]
 
 
 def create_index(port, index):

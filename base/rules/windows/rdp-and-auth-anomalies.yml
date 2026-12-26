@@ -5,7 +5,7 @@ metadata:
   author: MSP
 sigma_id: c8196593-598b-4dfb-9acd-99791a2d15d9
 status: experimental
-level: medium
+level: informational
 enabled: true
 taxonomy: wcs
 logsource:
@@ -20,6 +20,4 @@ detection:
 falsepositives:
   - Pomyłka w haśle, zapisane stare poświadczenia lub odłączony zasób sieciowy.
 tags:
-  - attack.credential-access
-  - attack.t1110
   - msp.auth-failure

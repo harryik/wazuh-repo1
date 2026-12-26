@@ -5,7 +5,7 @@ metadata:
   author: MSP
 sigma_id: 99a479b5-fb54-4561-aaf0-ca84ae197727
 status: experimental
-level: medium
+level: informational
 enabled: true
 taxonomy: wcs
 logsource:
@@ -20,6 +20,4 @@ detection:
 falsepositives:
   - Zatwierdzone połączenie pomocy technicznej albo administracji przez RDP.
 tags:
-  - attack.lateral-movement
-  - attack.t1021.001
   - msp.rdp

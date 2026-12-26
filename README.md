@@ -2,7 +2,7 @@
 
 [![Walidacja Wazuh 5.0](https://github.com/harryik/wazuh-repo1/actions/workflows/validate.yml/badge.svg?branch=main)](https://github.com/harryik/wazuh-repo1/actions/workflows/validate.yml)
 
-Szablon dla dostawcy usług zarządzanych (MSP), z pierwszym profilem `example-client` dla laptopów Windows. Zawiera wspólną konfigurację stacji, monitorowanie integralności plików (FIM) w folderach dokumentów, reguły detekcji i natywne powiadomienia. Opcjonalny czujnik Suricata dodaje widoczność sieciową.
+Szablon dla dostawcy usług zarządzanych (MSP), z pierwszym profilem `example-client` dla laptopów Windows. Pilotaż zakłada stos Wazuh u klienta. Zawiera wspólną konfigurację stacji, profil Sysmon włączany osobną grupą, monitorowanie integralności plików (FIM), reguły detekcji i natywne powiadomienia. Opcjonalny czujnik Suricata dodaje widoczność sieciową.
 
 ```text
 Laptopy Windows ─┐   1517/TCP HTTPS, TLS 1.3    bezpośrednio
@@ -17,6 +17,7 @@ Zacznij na jednym laptopie testowym. Przykładowa etykieta wdrożenia `client=ex
 3. [Nowy klient](docs/03-dodawanie-nowego-klienta.md) — utwórz profil kolejnej firmy.
 4. [Suricata](docs/04-modul-suricata.md) — uruchom opcjonalny czujnik sieciowy.
 5. [Testy i troubleshooting](docs/05-testy-i-troubleshooting.md) — sprawdź każdy etap i znajdź przyczynę błędów.
+6. [Audyt Wazuh 5.0 i plan centralizacji](docs/06-audyt-wazuh-5.md) — sprawdź zmiany w profilu stacji, wyniki walidacji i decyzje przed połączeniem instalacji z Technopartnerem.
 
 `base/` zawiera ustawienia wspólne, `clients/` profile firm, `modules/` dodatki, a `scripts/` wrapper oficjalnego instalatora Windows. GitHub Actions sprawdza poprawność plików i skanuje historię pod kątem sekretów. Akceptację konfiguracji, import i poprawne dopasowanie reguł sprawdza się na pilotażowej instalacji Wazuh 5.0.0.
 

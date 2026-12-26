@@ -4,18 +4,26 @@ Wykonaj [wymagania i architekturę](01-wymagania-i-architektura.md). W przykład
 
 ## 1. Utwórz grupy i wgraj konfigurację
 
-1. W Dashboardzie otwórz **Menu → Agents management → Groups → Add new group**. Wpisz `windows-base` i kliknij **Save new group**. Powtórz dla `client-example-client`.
+1. W Dashboardzie otwórz **Menu → Agents management → Groups → Add new group**. Utwórz `windows-base`, `client-example-client` i, jeśli pilot obejmuje Sysmon, `windows-sysmon`.
 2. Pobierz repozytorium na Managerze lub stacji administracyjnej z dostępem do niego.
 
    ```bash
    git clone https://github.com/harryik/wazuh-repo1.git
    cd wazuh-repo1
    sudo /var/wazuh-manager/bin/verify-agent-conf -f "$PWD/base/agent/windows-base/agent.conf"
+   sudo /var/wazuh-manager/bin/verify-agent-conf -f "$PWD/base/agent/windows-sysmon/agent.conf"
    sudo /var/wazuh-manager/bin/verify-agent-conf -f "$PWD/clients/example-client/agent.conf"
    ```
 
-3. W **Agents management → Groups → Edit group configuration** wklej odpowiedni cały plik i kliknij **Save**. Dla `windows-base` użyj `base/agent/windows-base/agent.conf`, dla `client-example-client` użyj `clients/example-client/agent.conf`. Po zapisaniu pliki są w `/etc/wazuh-manager/shared/windows-base/agent.conf` i `/etc/wazuh-manager/shared/client-example-client/agent.conf`.
-4. Sprawdź, czy foldery `Documents` i `Desktop` są pod `C:\Users\NAZWA`. Windows może przekierować te foldery do OneDrive. W takim przypadku dodaj rzeczywiste ścieżki do `clients/example-client/agent.conf` i warunków obu reguł FIM przed objęciem tych stacji monitoringiem. Zachowaj `report_changes="no"`, żeby agent nie przekazywał różnic treści dokumentu.
+3. W **Agents management → Groups → Edit group configuration** wklej właściwy plik dla każdej grupy. Użyj `base/agent/windows-base/agent.conf`, `clients/example-client/agent.conf` i, dla grupy opcjonalnej, `base/agent/windows-sysmon/agent.conf`. Przy aktualizacji istniejącego środowiska najpierw przygotuj i przypisz nową grupę do maszyn z działającym Sysmonem, a potem wgraj nową konfigurację `windows-base`. Ostatnia przypisana grupa ma pierwszeństwo przy nakładających się ustawieniach. Na laptopie sprawdź skuteczną konfigurację Security i Sysmon. [Kolejność grup Wazuh](https://documentation.wazuh.com/current/user-manual/agent/agent-management/grouping-agents.html)
+4. W zwykłej sesji PowerShell konta używanego na laptopie testowym odczytaj faktyczne ścieżki Dokumentów i Pulpitu. Polecenia działają także przy przekierowaniu do OneDrive. Wynik jest zależny od zalogowanego użytkownika.
+
+   ```powershell
+   [Environment]::GetFolderPath([Environment+SpecialFolder]::MyDocuments)
+   [Environment]::GetFolderPath([Environment+SpecialFolder]::DesktopDirectory)
+   ```
+
+   Jeśli wzorce w `clients/example-client/agent.conf` nie obejmują tych katalogów, wpisz w profilu pilota rzeczywiste ścieżki obu folderów. Sprawdź też warunki `file.path` w regułach `fim-sensitive-docs-activity.yml` i `fim-ransomware-extension.yml`, zwłaszcza gdy katalogi są poza `C:\Users\` lub mają inne nazwy. Zachowaj `report_changes="no"`, żeby FIM nie przekazywał różnic treści dokumentów. Przy włączonym Files On-Demand rozpocznij od lokalnie dostępnych plików testowych i sprawdź, czy pierwszy skan powoduje dodatkową synchronizację. [Przenoszenie folderów Windows do OneDrive](https://learn.microsoft.com/en-us/sharepoint/redirect-known-folders)
 
 ## 2. Przygotuj token i laptop
 
@@ -37,7 +45,6 @@ Wykonaj [wymagania i architekturę](01-wymagania-i-architektura.md). W przykład
    auditpol /set '/subcategory:{0CCE9248-69AE-11D9-BED3-505054503030}' /success:enable
    auditpol /set '/subcategory:{0CCE9215-69AE-11D9-BED3-505054503030}' /failure:enable
    auditpol /get /category:*
-   wevtutil sl Microsoft-Windows-PowerShell/Operational /e:true
    ```
 
    Ścieżka w edytorze GPO to **Computer Configuration → Windows Settings → Security Settings → Advanced Audit Policy Configuration → Audit Policies**. W **Detailed Tracking → Audit PNP Activity** zaznacz **Success**, a w **Logon/Logoff → Audit Logon** zaznacz **Failure**.
@@ -50,7 +57,7 @@ Wykonaj [wymagania i architekturę](01-wymagania-i-architektura.md). W przykład
    Copy-Item -LiteralPath .\sysmon.local\Sysmon64.exe -Destination .\Sysmon64.exe
    ```
 
-   Profil zbiera uruchomienia procesów (ID 1) z dwoma wąskimi wykluczeniami systemowymi, ruch i DNS wybranych procesów (ID 3 i 22), tworzenie skryptów i plików wykonywalnych w profilach użytkowników oraz zmiany w katalogach Startup (ID 11), a także wpisy autostartu w rejestrze (ID 12–14). Reguła PowerShell i narzędzi systemowych korzysta z ID 1. Audyt USB, RDP i dokumentów zapewniają odpowiednio kanał Security, kanał RemoteConnectionManager oraz FIM.
+   Profil zbiera uruchomienia procesów (ID 1), ruch i DNS wybranych narzędzi (ID 3 i 22), tworzenie plików wykonywalnych i skryptów w Downloads, Desktop i Documents oraz pliki w Startup (ID 11), a także wybrane wpisy autostartu w rejestrze (ID 12–14). Grupa `windows-sysmon` przesyła również status usługi, zmiany konfiguracji i błędy Sysmona (ID 4, 16 i 255). Sysmon ID 1 zastępuje w tej grupie zbieranie Security 4688. Na stacjach bez Sysmona reguła procesowa może wykorzystać Security 4688, jeśli lokalny audyt zapisuje to zdarzenie wraz z potrzebnymi polami. Pełny kanał PowerShell Operational wymaga osobnego uzgodnienia z klientem.
 
 5. W tej samej sesji wklej token dopiero w odpowiedzi na pytanie `Read-Host`. Dodaj `-InstallSysmon` do wywołania, jeśli wykonałeś poprzedni krok. Wrapper sprawdza podpis pakietu, uprawnienia, port, kod instalatora i usługę. W czasie pracy MSI argument z tokenem może być widoczny dla uprzywilejowanych narzędzi na laptopie. Użyj krótkiego tokena o jednym użyciu, a po instalacji usuń zmienną sesji poleceniem `Remove-Variable`.
 
@@ -62,7 +69,7 @@ Wykonaj [wymagania i architekturę](01-wymagania-i-architektura.md). W przykład
    Select-String -Path 'C:\Program Files (x86)\ossec-agent\ossec.log' -Pattern 'enrollment succeeded'
    ```
 
-6. Wybierz **Agents management → Summary**. Otwórz laptop, potwierdź status **Active** i członkostwo w `windows-base` oraz `client-example-client`. Daj kilka minut na synchronizację grup. Na Managerze możesz potwierdzić przypisanie również z terminala.
+6. Wybierz **Agents management → Summary**. Otwórz laptop, potwierdź status **Active** i członkostwo w `windows-base` oraz `client-example-client`. Jeśli Sysmon działa i ma uzgodniony profil, przypisz `windows-sysmon` jako ostatnią grupę z ustawieniami kanałów Windows. Przypisanie tej grupy zastępuje zbieranie 4688, więc przed usunięciem lub wyłączeniem Sysmona zdejmij tę grupę. Daj kilka minut na synchronizację. Na Managerze możesz potwierdzić przypisanie również z terminala.
 
    ```bash
    sudo /var/wazuh-manager/bin/agent_groups -l -g client-example-client

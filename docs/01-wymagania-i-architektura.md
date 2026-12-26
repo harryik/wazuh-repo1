@@ -23,9 +23,13 @@ Wejdź na `https://NAZWA-DASHBOARDU`, zaufaj właściwemu certyfikatowi zgodnie 
 
 Agent czyta źródła systemowe i wysyła zdarzenia do Managera po HTTPS na `1517/TCP` z TLS 1.3. Token rejestracji zawiera adres Managera, informację potrzebną do zaufania jego certyfikatowi i poświadczenie rejestracji. Instalator wypełnia natywną konfigurację `<agent>` w `C:\Program Files (x86)\ossec-agent\ossec.conf`. Manager przetwarza logi i wysyła dane bezpośrednio do Indexera, gdzie detektory tworzą znaleziska, a monitory uruchamiają powiadomienia. Programy Managera znajdują się w `/var/wazuh-manager/bin/`, a konfiguracja pakietowa w `/etc/wazuh-manager/`. [Wazuh 5.0.0](https://documentation.wazuh.com/current/release-notes/release-5-0-0.html)
 
+## Instalacja u klienta i przyszła centrala
+
+Każdy klient ma własny Manager, Indexer i Dashboard, a jego agenci rejestrują się lokalnie. Instalacja klienta samodzielnie zbiera dane, wykrywa zdarzenia i obsługuje alerty. Docelowo uzgodniony zakres danych trafia z instalacji klienta do Technopartnera. Każda instalacja ma własną rejestrację agentów, certyfikaty i politykę retencji. Pierwszy pilotaż sprawdza lokalny przepływ na jednym laptopie testowym. [Plan przepływu do Technopartnera](06-audyt-wazuh-5.md#przepływ-danych-do-technopartnera)
+
 ## Dostęp dla wielu firm
 
-- Przypisz każdy agent do dokładnie jednej grupy `client-*`. Windows dostaje również `windows-base`, a czujnik sieciowy własną grupę `sensor-*`. Używaj `wazuh.agent.groups` w WCS. Wazuh 5.0.0 usunął etykiety agentów, więc `agent.labels.client` nie nadaje się do tego wdrożenia.
+- Przypisz każdy agent do dokładnie jednej grupy `client-*`. Windows dostaje również `windows-base` i opcjonalnie `windows-sysmon`, przypisywane po grupach bazowych. Czujnik sieciowy dostaje własną grupę `sensor-*`. Do identyfikacji klienta używaj `wazuh.agent.groups` w WCS.
 - Wspólny dashboard jest dla operatorów MSP. Jeżeli klienci mają się logować, skonfiguruj izolację dokumentów (DLS) w Indexerze, dostęp do odpowiedniej przestrzeni Dashboardu i ograniczenia ról API Managera. Dla `example-client` filtr DLS na dozwolonych indeksach WCS ma postać `{"term":{"wazuh.agent.groups":"client-example-client"}}`. Sprawdź każdy indeks i każdą rolę na oddzielnym koncie testowym. Filtr na dashboardzie służy wyłącznie do nawigacji. [Role Wazuh](https://documentation.wazuh.com/current/user-manual/user-administration/rbac.html)
 - Jeżeli klient wymaga odrębnej administracji, retencji lub granicy bezpieczeństwa obejmującej wszystkie dane, użyj oddzielnego stosu dla tej firmy. Ten sam szablon pasuje do obu modeli.
 - Ustal podstawę prawną i retencję z osobą odpowiedzialną za ochronę danych. Nazwy plików, ścieżki, argumenty procesów i zapytania DNS mogą zawierać dane osobowe. Profil przykładowego klienta ma wyłączone przesyłanie różnic treści dokumentów. Powiadomienia zawierają nazwę klienta i monitora, a szczegóły pozostają w panelu.

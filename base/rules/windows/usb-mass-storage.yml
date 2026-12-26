@@ -1,11 +1,11 @@
 # Filtr ClassId (DiskDrive) działa w subskrypcji Security w windows-base/agent.conf.
 metadata:
-  title: Rozpoznanie urządzenia pamięci masowej w Windows
+  title: Rozpoznanie dysku w Windows
   description: Wykrywa zdarzenie 6416 z dziennika Security po ograniczeniu subskrypcji agenta do klasy DiskDrive.
   author: MSP
 sigma_id: d48c0f84-53b5-48a5-b80c-587264b1eee9
 status: experimental
-level: medium
+level: informational
 enabled: true
 taxonomy: wcs
 logsource:
@@ -21,6 +21,4 @@ detection:
 falsepositives:
   - Zatwierdzony pendrive, dysk kopii zapasowych lub inny nowo rozpoznany dysk klasy DiskDrive.
 tags:
-  - attack.exfiltration
-  - attack.t1052.001
   - msp.usb
