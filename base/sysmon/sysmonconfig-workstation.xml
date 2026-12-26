@@ -82,18 +82,33 @@
           <TargetFilename condition="contains any">\Downloads\;\Desktop\;\Documents\</TargetFilename>
           <TargetFilename condition="end with">.hta</TargetFilename>
         </Rule>
+        <Rule name="Shortcut in Downloads" groupRelation="and">
+          <TargetFilename condition="contains all">\Users\;\Downloads\</TargetFilename>
+          <TargetFilename condition="end with">.lnk</TargetFilename>
+        </Rule>
         <TargetFilename condition="contains">\Microsoft\Windows\Start Menu\Programs\Startup\</TargetFilename>
       </FileCreate>
     </RuleGroup>
     <!-- RegistryEvent obejmuje też ID 14, jeżeli zmiana nazwy spełnia filtr. -->
     <RuleGroup name="Registry autorun" groupRelation="or">
       <RegistryEvent onmatch="include">
-        <TargetObject condition="contains any">\CurrentVersion\Run;\Policies\Explorer\Run</TargetObject>
+        <TargetObject condition="contains any">\CurrentVersion\Run\;\CurrentVersion\RunOnce\;\CurrentVersion\RunOnceEx\;\Policies\Explorer\Run\</TargetObject>
+        <TargetObject condition="end with">\CurrentVersion\Run</TargetObject>
+        <TargetObject condition="end with">\CurrentVersion\RunOnce</TargetObject>
+        <TargetObject condition="end with">\CurrentVersion\RunOnceEx</TargetObject>
+        <TargetObject condition="end with">\Policies\Explorer\Run</TargetObject>
         <TargetObject condition="end with">\Winlogon\Shell</TargetObject>
         <TargetObject condition="end with">\Winlogon\Userinit</TargetObject>
         <TargetObject condition="end with">\User Shell Folders\Startup</TargetObject>
         <TargetObject condition="end with">\User Shell Folders\Common Startup</TargetObject>
       </RegistryEvent>
+    </RuleGroup>
+    <!-- ID 19–21 i 25. Zdarzenia subskrypcji WMI i zmian obrazu procesu. -->
+    <RuleGroup name="WMI subscriptions" groupRelation="or">
+      <WmiEvent onmatch="exclude" />
+    </RuleGroup>
+    <RuleGroup name="Process image tampering" groupRelation="or">
+      <ProcessTampering onmatch="exclude" />
     </RuleGroup>
     <!-- ID 22. Zbieraj DNS dla tych samych narzędzi co w ID 3. -->
     <RuleGroup name="Workstation DNS" groupRelation="or">
