@@ -39,15 +39,27 @@ Wykonaj [wymagania i architekturę](01-wymagania-i-architektura.md). W przykład
    Test-NetConnection -ComputerName 'siem.example.net' -Port 1517
    ```
 
-3. Włącz rejestrowanie udanego rozpoznania zewnętrznych urządzeń (Plug and Play, PnP) i nieudanych logowań. Jeżeli laptopy podlegają zasadom domeny, skonfiguruj te ustawienia w zasadach grupy (GPO). Lokalnie uruchom polecenia poniżej i sprawdź skuteczną konfigurację. Rozszerzenie audytu procesów o pełne argumenty uzgodnij z osobą odpowiedzialną za prywatność. Sysmon w następnym kroku zapisuje argumenty procesów zgodnie z jego profilem.
+3. Sprawdź skuteczną politykę audytu w Windows. Jeżeli laptopy podlegają zasadom domeny, przygotuj ustawienia dla jednostki organizacyjnej stacji testowych. Lokalnie poniższe polecenia włączają rejestrowanie sukcesów PnP oraz sukcesów i porażek logowania. Rozszerzenie audytu procesów o pełne argumenty uzgodnij z osobą odpowiedzialną za prywatność. Sysmon zapisuje argumenty dla objętych profilem uruchomień procesów.
 
    ```powershell
    auditpol /set '/subcategory:{0CCE9248-69AE-11D9-BED3-505054503030}' /success:enable
-   auditpol /set '/subcategory:{0CCE9215-69AE-11D9-BED3-505054503030}' /failure:enable
+   auditpol /set '/subcategory:{0CCE9215-69AE-11D9-BED3-505054503030}' /success:enable /failure:enable
    auditpol /get /category:*
    ```
 
-   Ścieżka w edytorze GPO to **Computer Configuration → Windows Settings → Security Settings → Advanced Audit Policy Configuration → Audit Policies**. W **Detailed Tracking → Audit PNP Activity** zaznacz **Success**, a w **Logon/Logoff → Audit Logon** zaznacz **Failure**.
+   Ścieżka w edytorze GPO to **Computer Configuration → Windows Settings → Security Settings → Advanced Audit Policy Configuration → Audit Policies**. Ustaw podkategorie z tabeli, żeby Windows generował zdarzenia potrzebne profilowi. Filtry Wazuh wybierają zdarzenia już zapisane przez Windows.
+
+   | Podkategoria | Ustawienie pilota | Oczekiwane zdarzenia |
+   | --- | --- | --- |
+   | Audit Logon | Success i Failure | 4624, 4625 i 4648. Do Wazuh trafiają sukcesy 4624 tylko dla typów 2 i 10. |
+   | Audit PNP Activity | Success | 6416 dla rozpoznania dysku. |
+   | Audit Audit Policy Change | Success | 4719. |
+   | Audit Other Object Access Events | Success | 4698 i 4702 dla zadań harmonogramu. |
+   | Audit User Account Management | Success | 4720 dla utworzenia konta. |
+   | Audit Security Group Management | Success | 4732 i 4733 dla zmian członkostwa grup lokalnych z włączonym zabezpieczeniem. |
+   | Audit Process Creation | Success dla stacji bez Sysmona | 4688 jako źródło procesów w profilu bazowym. |
+
+   [Zalecane ustawienia audytu Windows](https://learn.microsoft.com/en-us/windows-server/identity/ad-ds/plan/security-best-practices/audit-policy-recommendations)
 
 4. Jeżeli wybierasz Sysmona na Windows x64, zapoznaj się z jego licencją i pobierz podpisany `Sysmon64.exe`. Przełącznik `-InstallSysmon` akceptuje licencję podczas instalacji. [Microsoft Sysmon](https://learn.microsoft.com/sysinternals/downloads/sysmon)
 
@@ -57,7 +69,7 @@ Wykonaj [wymagania i architekturę](01-wymagania-i-architektura.md). W przykład
    Copy-Item -LiteralPath .\sysmon.local\Sysmon64.exe -Destination .\Sysmon64.exe
    ```
 
-   Profil zbiera uruchomienia procesów (ID 1), ruch i DNS wybranych narzędzi (ID 3 i 22), tworzenie plików wykonywalnych i skryptów w Downloads, Desktop i Documents oraz pliki w Startup (ID 11), a także wybrane wpisy autostartu w rejestrze (ID 12–14). Grupa `windows-sysmon` przesyła również status usługi, zmiany konfiguracji i błędy Sysmona (ID 4, 16 i 255). Sysmon ID 1 zastępuje w tej grupie zbieranie Security 4688. Na stacjach bez Sysmona reguła procesowa może wykorzystać Security 4688, jeśli lokalny audyt zapisuje to zdarzenie wraz z potrzebnymi polami. Pełny kanał PowerShell Operational wymaga osobnego uzgodnienia z klientem.
+   Profil zbiera uruchomienia procesów (ID 1), ruch i DNS wybranych narzędzi (ID 3 i 22), tworzenie wybranych plików w Downloads, Desktop, Documents i Startup (ID 11), zmiany autostartu w rejestrze (ID 12–14), subskrypcje WMI (ID 19–21) i zmiany obrazu procesu (ID 25). Grupa `windows-sysmon` przesyła też status usługi, zmiany konfiguracji i błędy Sysmona (ID 4, 16 i 255). Sysmon ID 1 zastępuje w tej grupie zbieranie Security 4688. Na stacjach bez Sysmona reguła procesowa może wykorzystać 4688, jeśli audyt zapisuje potrzebne pola. Dokumentacja profilu podaje zakres pozostałych kanałów i kompromisy. [Profil telemetryczny stacji roboczej](06-audyt-wazuh-5.md#profil-telemetryczny-stacji-roboczej)
 
 5. W tej samej sesji wklej token dopiero w odpowiedzi na pytanie `Read-Host`. Dodaj `-InstallSysmon` do wywołania, jeśli wykonałeś poprzedni krok. Wrapper sprawdza podpis pakietu, uprawnienia, port, kod instalatora i usługę. W czasie pracy MSI argument z tokenem może być widoczny dla uprzywilejowanych narzędzi na laptopie. Użyj krótkiego tokena o jednym użyciu, a po instalacji usuń zmienną sesji poleceniem `Remove-Variable`.
 

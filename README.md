@@ -17,7 +17,7 @@ Zacznij na jednym laptopie testowym. Przykładowa etykieta wdrożenia `client=ex
 3. [Nowy klient](docs/03-dodawanie-nowego-klienta.md) — utwórz profil kolejnej firmy.
 4. [Suricata](docs/04-modul-suricata.md) — uruchom opcjonalny czujnik sieciowy.
 5. [Testy i troubleshooting](docs/05-testy-i-troubleshooting.md) — sprawdź każdy etap i znajdź przyczynę błędów.
-6. [Audyt Wazuh 5.0 i plan centralizacji](docs/06-audyt-wazuh-5.md) — sprawdź zmiany w profilu stacji, wyniki walidacji i decyzje przed połączeniem instalacji z Technopartnerem.
+6. [Audyt Wazuh 5.0 i plan centralizacji](docs/06-audyt-wazuh-5.md) — sprawdź zakres zbieranej telemetrii, źródła, wyniki walidacji i plan przepływu danych do Technopartnera.
 
 `base/` zawiera ustawienia wspólne, `clients/` profile firm, `modules/` dodatki, a `scripts/` wrapper oficjalnego instalatora Windows. GitHub Actions sprawdza poprawność plików i skanuje historię pod kątem sekretów. Akceptację konfiguracji, import i poprawne dopasowanie reguł sprawdza się na pilotażowej instalacji Wazuh 5.0.0.
 
