@@ -9,6 +9,7 @@
 <Sysmon schemaversion="4.90">
   <HashAlgorithms>SHA256</HashAlgorithms>
   <CheckRevocation />
+  <DnsLookup>false</DnsLookup>
   <EventFiltering>
     <!-- ID 1. Pomijaj tylko znane wywołania systemowe z oczekiwanej ścieżki. -->
     <RuleGroup name="Workstation process noise" groupRelation="or">
@@ -23,7 +24,7 @@
         </Rule>
       </ProcessCreate>
     </RuleGroup>
-    <!-- ID 3. Połączenia z narzędzi skryptowych i plików uruchomionych z profilu. -->
+    <!-- ID 3. Połączenia wybranych narzędzi używanych w regułach procesu. -->
     <RuleGroup name="Workstation network" groupRelation="or">
       <NetworkConnect onmatch="include">
         <Image condition="end with">\powershell.exe</Image>
@@ -31,47 +32,54 @@
         <Image condition="end with">\mshta.exe</Image>
         <Image condition="end with">\certutil.exe</Image>
         <Image condition="end with">\bitsadmin.exe</Image>
-        <Image condition="contains">\AppData\Local\Temp\</Image>
-        <Image condition="contains">\Downloads\</Image>
       </NetworkConnect>
     </RuleGroup>
-    <!-- ID 11. Oba warunki w każdym Rule muszą być spełnione. -->
+    <!-- ID 11. Pliki w typowych katalogach pobierania i pracy oraz wszystkie wpisy Startup. -->
     <RuleGroup name="User profile executables" groupRelation="or">
       <FileCreate onmatch="include">
-        <Rule name="EXE in user profile" groupRelation="and">
+        <Rule name="EXE in user working folders" groupRelation="and">
           <TargetFilename condition="contains">\Users\</TargetFilename>
+          <TargetFilename condition="contains any">\Downloads\;\Desktop\;\Documents\</TargetFilename>
           <TargetFilename condition="end with">.exe</TargetFilename>
         </Rule>
-        <Rule name="DLL in user profile" groupRelation="and">
+        <Rule name="DLL in user working folders" groupRelation="and">
           <TargetFilename condition="contains">\Users\</TargetFilename>
+          <TargetFilename condition="contains any">\Downloads\;\Desktop\;\Documents\</TargetFilename>
           <TargetFilename condition="end with">.dll</TargetFilename>
         </Rule>
-        <Rule name="MSI in user profile" groupRelation="and">
+        <Rule name="MSI in user working folders" groupRelation="and">
           <TargetFilename condition="contains">\Users\</TargetFilename>
+          <TargetFilename condition="contains any">\Downloads\;\Desktop\;\Documents\</TargetFilename>
           <TargetFilename condition="end with">.msi</TargetFilename>
         </Rule>
-        <Rule name="PowerShell script in user profile" groupRelation="and">
+        <Rule name="PowerShell script in user working folders" groupRelation="and">
           <TargetFilename condition="contains">\Users\</TargetFilename>
+          <TargetFilename condition="contains any">\Downloads\;\Desktop\;\Documents\</TargetFilename>
           <TargetFilename condition="end with">.ps1</TargetFilename>
         </Rule>
-        <Rule name="Batch file in user profile" groupRelation="and">
+        <Rule name="Batch file in user working folders" groupRelation="and">
           <TargetFilename condition="contains">\Users\</TargetFilename>
+          <TargetFilename condition="contains any">\Downloads\;\Desktop\;\Documents\</TargetFilename>
           <TargetFilename condition="end with">.bat</TargetFilename>
         </Rule>
-        <Rule name="CMD script in user profile" groupRelation="and">
+        <Rule name="CMD script in user working folders" groupRelation="and">
           <TargetFilename condition="contains">\Users\</TargetFilename>
+          <TargetFilename condition="contains any">\Downloads\;\Desktop\;\Documents\</TargetFilename>
           <TargetFilename condition="end with">.cmd</TargetFilename>
         </Rule>
-        <Rule name="VBScript in user profile" groupRelation="and">
+        <Rule name="VBScript in user working folders" groupRelation="and">
           <TargetFilename condition="contains">\Users\</TargetFilename>
+          <TargetFilename condition="contains any">\Downloads\;\Desktop\;\Documents\</TargetFilename>
           <TargetFilename condition="end with">.vbs</TargetFilename>
         </Rule>
-        <Rule name="JavaScript in user profile" groupRelation="and">
+        <Rule name="JavaScript in user working folders" groupRelation="and">
           <TargetFilename condition="contains">\Users\</TargetFilename>
+          <TargetFilename condition="contains any">\Downloads\;\Desktop\;\Documents\</TargetFilename>
           <TargetFilename condition="end with">.js</TargetFilename>
         </Rule>
-        <Rule name="HTML application in user profile" groupRelation="and">
+        <Rule name="HTML application in user working folders" groupRelation="and">
           <TargetFilename condition="contains">\Users\</TargetFilename>
+          <TargetFilename condition="contains any">\Downloads\;\Desktop\;\Documents\</TargetFilename>
           <TargetFilename condition="end with">.hta</TargetFilename>
         </Rule>
         <TargetFilename condition="contains">\Microsoft\Windows\Start Menu\Programs\Startup\</TargetFilename>
@@ -87,7 +95,7 @@
         <TargetObject condition="end with">\User Shell Folders\Common Startup</TargetObject>
       </RegistryEvent>
     </RuleGroup>
-    <!-- ID 22. Zbieraj DNS dla wybranych procesów i katalogów tymczasowych. -->
+    <!-- ID 22. Zbieraj DNS dla tych samych narzędzi co w ID 3. -->
     <RuleGroup name="Workstation DNS" groupRelation="or">
       <DnsQuery onmatch="include">
         <Image condition="end with">\powershell.exe</Image>
@@ -95,7 +103,6 @@
         <Image condition="end with">\mshta.exe</Image>
         <Image condition="end with">\certutil.exe</Image>
         <Image condition="end with">\bitsadmin.exe</Image>
-        <Image condition="contains any">\AppData\Local\Temp\;\Downloads\</Image>
       </DnsQuery>
       <DnsQuery onmatch="exclude">
         <QueryName condition="end with">.arpa</QueryName>

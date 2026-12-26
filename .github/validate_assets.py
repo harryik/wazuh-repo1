@@ -57,6 +57,18 @@ def validate_agent_conf(path):
         require(not value.endswith("\\"), path, f"<ignore> must not end with a backslash: {value!r}")
 
 
+def validate_windows_sources():
+    base = ROOT / "base/agent/windows-base/agent.conf"
+    sysmon = ROOT / "base/agent/windows-sysmon/agent.conf"
+    base_query = ElementTree.parse(base).findtext("localfile[location='Security']/query")
+    sysmon_query = ElementTree.parse(sysmon).findtext("localfile[location='Security']/query")
+    # Windows-station groups differ only in which source reports process creation.
+    process_event = " or System/EventID=4688"
+    require(base_query and base_query.count(process_event) == 1, base, "Security 4688 fallback is missing")
+    require(sysmon_query == base_query.replace(process_event, ""), sysmon,
+            "Security must match windows-base except for event 4688")
+
+
 def validate_rules(schema, fields):
     seen = set()
     for folder, products in RULE_DIRS.items():
@@ -90,7 +102,10 @@ def validate_rules(schema, fields):
             require(logsource.get("product") in products, path, "logsource.product must name a supported integration")
             require(logsource.get("category") or logsource.get("service"), path, "specify a category or service")
             require(rule.get("falsepositives"), path, "falsepositives must describe expected benign matches")
-            require(any(tag.startswith("attack.") for tag in rule.get("tags", [])), path, "missing ATT&CK tag")
+            tags = rule.get("tags", [])
+            require(any(tag.startswith("attack.") for tag in tags)
+                    or (rule["level"] == "informational" and any(tag.startswith("msp.") for tag in tags)),
+                    path, "expected an ATT&CK tag or an informational MSP tag")
             try:
                 parsed_rule = SigmaCollection.from_yaml(yaml.safe_dump(sigma)).rules[0]
                 # Parsing a condition resolves named selections and fails on unknown ones.
@@ -243,6 +258,7 @@ def validate_dashboard(path):
 def main():
     for path in sorted(ROOT.rglob("agent.conf")):
         validate_agent_conf(path)
+    validate_windows_sources()
     schema = Draft202012Validator(json.loads(reference_text(SIGMA_SCHEMA)), format_checker=FormatChecker())
     event_fields = indexed_fields("main")
     finding_fields = indexed_fields("findings")

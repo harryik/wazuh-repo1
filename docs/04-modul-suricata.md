@@ -14,7 +14,7 @@ Suricata analizuje ruch widoczny z miejsca podłączenia. W tym szablonie pracuj
    sudoedit /etc/suricata/suricata.yaml
    ```
 
-3. W istniejącej sekcji `af-packet` ustaw `interface` na nazwę interfejsu nasłuchowego zwróconą przez `ip -brief link`. W `outputs → eve-log` ustaw `enabled: yes`, `filetype: regular`, `filename: eve.json` i pozostaw `alert` w `types`. Domyślny katalog logów to `/var/log/suricata/`. Ustaw tryb `0660` i grupę, która pozwala procesowi lokalnego agenta czytać plik, również po rotacji. Przetestuj konfigurację przed uruchomieniem.
+3. W istniejącej sekcji `af-packet` ustaw `interface` na nazwę interfejsu nasłuchowego zwróconą przez `ip -brief link`. W `outputs → eve-log` ustaw `enabled: yes`, `filetype: regular` i `filename: eve.json`. Jeśli plik jest przeznaczony dla tego pilota, w `types` ustaw tylko `alert`, którego używają obie reguły. Dodatkowe typy, takie jak `flow`, `dns` lub `http`, uzgodnij po pomiarze wolumenu i sprawdzeniu potrzeb innych odbiorców. Domyślny katalog logów to `/var/log/suricata/`. Ustaw tryb `0660` i grupę, która pozwala procesowi lokalnego agenta czytać plik, również po rotacji. Przetestuj konfigurację przed uruchomieniem.
 
    ```bash
    sudo suricata-update

@@ -5,7 +5,7 @@ metadata:
   author: MSP
 sigma_id: bf063a8a-7aa4-46db-af97-64305409b230
 status: experimental
-level: medium
+level: informational
 enabled: true
 taxonomy: wcs
 logsource:
@@ -37,6 +37,4 @@ detection:
 falsepositives:
   - Zapis dokumentu, porządki na pulpicie lub synchronizacja plików.
 tags:
-  - attack.impact
-  - attack.t1486
   - msp.sensitive-fim

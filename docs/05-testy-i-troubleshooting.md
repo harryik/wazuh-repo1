@@ -20,10 +20,12 @@ Wykonuj te testy na laptopie pilotażowym i w testowym kanale powiadomień. Uży
    ```
 
    W **Explore → Discover** sprawdź `event.dataset: "security"` i `event.code: "6416"`. W **Threat intelligence → Findings** lub w widoku `wazuh-findings-v5-*` poszukaj `wazuh.rule.tags: "msp.usb"`. Subskrypcja `Security` w `windows-base` przepuszcza rekordy 6416 z klasy `DiskDrive`, więc obejmuje też inne dyski z tej klasy. Podłącz klawiaturę USB jako próbę ujemną. Filtr działa na laptopie, przed normalizacją. Wklejenie surowego rekordu do **Log test** omija filtr subskrypcji.
-3. **Zmiana dokumentu.** Zaczekaj na pierwszy skan FIM. Utwórz plik w folderze Documents testowego profilu, zaczekaj na rejestrację utworzenia i dopisz tekst. Znalezisko reguły średniej ważności powinno pojawić się po modyfikacji lub usunięciu pliku. Dodaj osobny plik z rozszerzeniem `.locked`, aby potwierdzić regułę `high` i dostarczenie powiadomienia o syntetycznym zdarzeniu. To zwykły tekst z inną końcówką nazwy.
+3. **Zmiana dokumentu.** Zaczekaj na pierwszy skan FIM. Uruchom próbę w sesji testowego użytkownika. Utwórz plik w rzeczywistym folderze Dokumenty, zaczekaj na zdarzenie utworzenia i dopisz tekst. Po modyfikacji lub usunięciu pliku szukaj znaleziska `informational` z tagiem `msp.sensitive-fim`. Samo znalezisko nie powinno uruchomić monitora `high`. Dodaj osobny plik z rozszerzeniem `.locked`, aby potwierdzić regułę `high` i dostarczenie powiadomienia. To zwykły tekst z inną końcówką nazwy. Powtórz próbę zwykłej edycji na Pulpicie z użyciem `DesktopDirectory`.
 
    ```powershell
-   $testDir = Join-Path $env:USERPROFILE 'Documents\WazuhPilot'
+   $documents = [Environment]::GetFolderPath([Environment+SpecialFolder]::MyDocuments)
+   if (-not $documents) { throw 'Nie znaleziono folderu Dokumenty dla tego konta.' }
+   $testDir = Join-Path $documents 'WazuhPilot'
    New-Item -ItemType Directory -Path $testDir -Force
    $testDocument = Join-Path $testDir 'test-fim.txt'
    New-Item -ItemType File -Path $testDocument -Value 'Pilot Wazuh'
@@ -43,7 +45,7 @@ Wykonuj te testy na laptopie pilotażowym i w testowym kanale powiadomień. Uży
    Get-WinEvent -LogName 'Microsoft-Windows-Windows Defender/Operational' -MaxEvents 5
    ```
 
-5. **Log test.** Sprawdź [przykłady Windows](#przykłady-windows-do-log-test) po promocji **Draft → Test**, przed promocją do **Custom**. Następnie sprawdź aktywny detektor na nowym zdarzeniu w indeksie pilota.
+5. **Log test i źródło procesów.** Sprawdź [przykłady Windows](#przykłady-windows-do-log-test) po promocji **Draft → Test**, przed promocją do **Custom**. Uruchom zwykłą aplikację testową na laptopie. W indeksie pilota, po przypisaniu `windows-sysmon`, potwierdź Sysmon ID 1 i brak kopii Security 4688 dla tego uruchomienia. Na laptopie bez tej grupy sprawdź Security 4688, jeśli lokalny audyt procesów jest włączony. Dopiero potem sprawdź aktywny detektor z użyciem zdarzenia testowego.
 6. **Korelacja i kanał.** W **Explore → Alerting → Monitors → monitor → Edit** uruchom **Extraction query → Run**. Korelacja FIM wymaga progów dla tego samego agenta. Monitor logowań liczy wspólny adres `source.ip` w obrębie grupy klienta. W izolowanym środowisku przetestuj też znalezisko `critical` bez sprawy, a potem otwórz i zaktualizuj jego sprawę. Liczba alertów monitora **Per document** powinna wzrosnąć o jeden przy nowym znalezisku i pozostać bez zmian przy edycji sprawy. W **Explore → Notifications → Channels** potwierdź dostarczenie wiadomości, a w **Alerting → Alerts** sprawdź właściwy monitor.
 7. **SCA.** Otwórz **Endpoint security → Configuration assessment**, wybierz laptop i sprawdź wyniki polityki. W widoku **MSP — przegląd klienta** wyniki pojawią się po synchronizacji `wazuh-states-sca`. Ustal z administratorem, które odstępstwa wymagają poprawy.
 
@@ -81,7 +83,7 @@ Po udanym Log test promuj **Test → Custom** i przypnij reguły do aktywnego de
 | MSI wymaga restartu lub jest już zainstalowany | `Get-Service WazuhSvc`, komunikat wrappera | Po restarcie użyj `Start-Service WazuhSvc`. Sprawdź rejestrację i grupy przed podejmowaniem decyzji o ponownej instalacji. |
 | Windows nie uruchamia pliku `.ps1` | `Get-ExecutionPolicy -List` | Jeżeli Windows oznaczył plik jako pobrany i polityka organizacji na to pozwala, po weryfikacji pochodzenia użyj `Unblock-File -LiteralPath .\scripts\deploy-wazuh-windows.ps1`. Politykę domeny uzgodnij z administratorem. |
 | Brak Sysmonu lub błędy profilu | `Get-Service Sysmon64`; `Get-WinEvent -LogName 'Microsoft-Windows-Sysmon/Operational' -MaxEvents 5` | Użyj bieżącego Sysmon Microsoft i polecenia `.\Sysmon64.exe -s` do sprawdzenia wersji schematu. Przy istniejącej instalacji poproś właściciela polityki o decyzję w sprawie scalenia filtrów. |
-| Za dużo lub za mało rekordów z Windows | **Event Viewer** oraz `%ProgramFiles(x86)%\ossec-agent\ossec.log` | Sprawdź efektywne polityki audytu. Jeśli nie ma kanału Sysmon, doinstaluj go lub usuń ten `localfile` z odpowiedniej grupy bazowej. Przy powielonych rekordach porównaj lokalne subskrypcje z centralnymi. |
+| Za dużo lub za mało rekordów z Windows | **Event Viewer** oraz `%ProgramFiles(x86)%\ossec-agent\ossec.log` | Sprawdź polityki audytu i kolejność grup. Jeśli kanał Sysmon nie działa, zdejmij grupę `windows-sysmon`, aby przywrócić subskrypcję Security 4688. Sprawdź, czy konfiguracja lokalna lub inna grupa nie nadpisuje filtrów. |
 | FIM pomija folder | **Agents management → Groups → Edit group configuration**, rzeczywista ścieżka na laptopie | Sprawdź przekierowanie OneDrive i czy pierwszy skan się zakończył. Nowe katalogi pasujące do wzorca zostaną zauważone podczas kolejnego skanu. Ustal, czy plik nie pasuje do wykluczenia `.tmp` lub `~`. |
 | Event jest, ale brak znaleziska | **Ruleset management → Detectors** oraz **Log test** | Sprawdź aktywność detektora, indeks zdarzeń, przestrzeń **Custom** i listę przypiętych reguł. Zweryfikuj dopasowanie na `event.original` oraz czas nowego zdarzenia względem cyklu detektora. |
 | Pusty dashboard albo brak grupy w selektorze | **Explore → Discover**, pasek czasu i **Dashboard management → Index patterns** | Odśwież pola widoku danych po pojawieniu się pierwszego dokumentu, poszerz czas i wpisz `wazuh.agent.groups` na pasku filtrów. Pusty panel agentów może oznaczać brak ruchu w okresie, więc zweryfikuj stan także w **Agents management → Summary**. |
@@ -94,6 +96,7 @@ Po zmianach wejdź na GitHub w **Actions → Walidacja Wazuh 5.0 → odpowiedni 
 
 ```bash
 sudo /var/wazuh-manager/bin/verify-agent-conf -f "$PWD/base/agent/windows-base/agent.conf"
+sudo /var/wazuh-manager/bin/verify-agent-conf -f "$PWD/base/agent/windows-sysmon/agent.conf"
 sudo /var/wazuh-manager/bin/verify-agent-conf -f "$PWD/clients/example-client/agent.conf"
 ```
 
@@ -104,5 +107,6 @@ Domyślne ustawienia Managera wystarczają do małych wdrożeń. Jeżeli pomiary
 ## Checklista Go-Live
 
 - [ ] Na fizycznym laptopie Windows uruchom `deploy-wazuh-windows.ps1`. Potwierdź status **Active**, obie grupy i pierwsze zdarzenia w Wazuh. [Instalacja laptopa](02-wdrozenie-pierwszego-klienta.md#2-przygotuj-token-i-laptop)
+- [ ] Porównaj obciążenie i liczbę zdarzeń przed aktualizacją i po niej. Na stanowisku z Sysmonem potwierdź grupę `windows-sysmon` oraz pojedyncze źródło uruchomień procesów w Indexerze. [Pomiar pilotażu](06-audyt-wazuh-5.md#pilotaż-na-windows)
 - [ ] Zaimportuj `msp-client-overview.ndjson` do Dashboardu. W widoku **MSP — przegląd klienta** wybierz `client-example-client` i potwierdź, że widzisz dane tylko tej grupy. [Import dashboardu](02-wdrozenie-pierwszego-klienta.md#4-zaimportuj-dashboard)
 - [ ] Wywołaj testowe znalezisko, np. przez utworzenie pliku `.locked` w pilotażowym folderze FIM. Potwierdź dostarczenie powiadomienia z monitora klienta na docelowy Email, Teams albo Slack. [Testy akceptacyjne](#testy-akceptacyjne)
