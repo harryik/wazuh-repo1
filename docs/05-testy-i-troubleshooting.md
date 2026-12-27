@@ -49,6 +49,23 @@ Wykonuj te testy na laptopie pilotażowym i w testowym kanale powiadomień. Uży
 6. **Korelacja i kanał.** W **Explore → Alerting → Monitors → monitor → Edit** uruchom **Extraction query → Run**. Korelacja FIM wymaga progów dla tego samego agenta. Monitor logowań liczy wspólny adres `source.ip` w obrębie grupy klienta. W izolowanym środowisku przetestuj też znalezisko `critical` bez sprawy, a potem otwórz i zaktualizuj jego sprawę. Liczba alertów monitora **Per document** powinna wzrosnąć o jeden przy nowym znalezisku i pozostać bez zmian przy edycji sprawy. W **Explore → Notifications → Channels** potwierdź dostarczenie wiadomości, a w **Alerting → Alerts** sprawdź właściwy monitor.
 7. **SCA.** Otwórz **Endpoint security → Configuration assessment**, wybierz laptop i sprawdź wyniki polityki. W widoku **MSP — przegląd klienta** wyniki pojawią się po synchronizacji `wazuh-states-sca`. Ustal z administratorem, które odstępstwa wymagają poprawy.
 
+## Odbiór rozszerzonego profilu Sysmon
+
+1. Na stacji testowej sprawdź wersję i schemat przez `Sysmon64.exe -s`. Jeśli Sysmon już działa, zachowaj poprzedni plik XML i uzgodnij aktualizację z właścicielem jego konfiguracji. W PowerShellu uruchomionym jako administrator użyj podpisanego pliku `Sysmon64.exe` i polecenia `.\Sysmon64.exe -c .\base\sysmon\sysmonconfig-workstation.xml`. W kanale Sysmon potwierdź zmianę konfiguracji (ID 16) i sprawdź błędy (ID 255). Wgraj też aktualny `agent.conf` do grupy `windows-sysmon` i sprawdź synchronizację.
+2. Przejdź zwykły scenariusz pracy na laptopie. Porównaj dziennik Windows i Discover w tym samym oknie. W Wazuh użyj m.in. `event.dataset: "sysmon"`, `event.code` oraz identyfikatora urządzenia. Poniższe polecenie zlicza dzisiejsze zdarzenia z profilu lokalnie.
+
+   ```powershell
+   Get-WinEvent -FilterHashtable @{
+       LogName = 'Microsoft-Windows-Sysmon/Operational'
+       Id = 1,3,4,8,10,11,12,13,14,15,16,19,20,21,22,25,255
+       StartTime = (Get-Date).Date
+   } | Group-Object Id | Sort-Object Name | Select-Object Name, Count
+   ```
+
+3. Sprawdź dozwolone połączenie testowe wykonane przez `curl.exe` oraz powiązane DNS (ID 3 i 22, o ile powstało zapytanie). Utwórz testowy plik `.ps1` z samym komentarzem w katalogu Temp i porównaj go z testowym plikiem `.txt` w tym samym miejscu. ID 11 powinno objąć skrypt. Na pliku z testowym Mark of the Web sprawdź ID 15 oraz dostępność szczegółów po normalizacji. Używaj plików testowych bez danych klientów.
+4. Dla ID 8, 10 i 12–14 użyj zatwierdzonych próbek lub zdarzeń z normalnej pracy. Porównaj w miarę dostępności źródło, cel, maskę dostępu lub ścieżkę rejestru. Oceniaj liczbę zdarzeń osobno dla każdego ID. Brak tych zdarzeń przy zwykłej pracy sam w sobie nie potwierdza ani nie wyklucza działania filtra.
+5. Przy nadmiernym wolumenie przywróć poprzedni plik Sysmon oraz poprzednią konfigurację grupy i sprawdź ID 16 oraz stan usługi. Jeśli wyłączasz Sysmon całkowicie, najpierw zdejmij grupę `windows-sysmon`, aby agent powrócił do subskrypcji Security 4688.
+
 ## Przykłady Windows do Log test
 
 Po wklejeniu reguł do **Draft** i promocji do **Test** otwórz **Ruleset management → Log test**. Ustaw przestrzeń **Test**, **Location** na `EventChannel` i **Detection → Integration** na `windows`. Wklej jeden cały wiersz XML do **Log event** i uruchom test. Są to przykładowe rekordy EventChannel z nazwami i adresami testowymi. Wklejaj je tylko jako tekst.

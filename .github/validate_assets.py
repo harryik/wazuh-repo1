@@ -69,6 +69,42 @@ def validate_windows_sources():
             "Security must match windows-base except for event 4688")
 
 
+    profile = ROOT / "base/sysmon/sysmonconfig-workstation.xml"
+    filtering = ElementTree.parse(profile).find("EventFiltering")
+    require(filtering is not None, profile, "missing Sysmon EventFiltering")
+    event_ids = {
+        "ProcessCreate": {1},
+        "NetworkConnect": {3},
+        "CreateRemoteThread": {8},
+        "ProcessAccess": {10},
+        "FileCreate": {11},
+        "RegistryEvent": {12, 13, 14},
+        "FileCreateStreamHash": {15},
+        "WmiEvent": {19, 20, 21},
+        "DnsQuery": {22},
+        "ProcessTampering": {25},
+    }
+    # Sysmon writes service/configuration changes and errors independently of the XML filters.
+    expected = {4, 16, 255}
+    for event in filtering.findall("RuleGroup/*"):
+        require(event.tag in event_ids, profile, f"add {event.tag} to the Wazuh event ID mapping")
+        expected.update(event_ids[event.tag])
+
+    channel = "Microsoft-Windows-Sysmon/Operational"
+    query = ElementTree.parse(sysmon).findtext(f"localfile[location='{channel}']/query") or ""
+    ids = [int(value) for value in re.findall(r"\bEventID=(\d+)\b", query)]
+    require(len(ids) == len(expected) and set(ids) == expected, sysmon,
+            f"Sysmon event IDs must match the profile: expected {sorted(expected)}, got {ids}")
+
+    def included_images(event):
+        return {(image.get("condition"), image.text) for image in
+                filtering.findall(f".//{event}[@onmatch='include']/Image")}
+
+    network_images = included_images("NetworkConnect")
+    require(network_images and network_images == included_images("DnsQuery"), profile,
+            "NetworkConnect and DnsQuery must use the same process filters")
+
+
 def validate_rules(schema, fields):
     seen = set()
     for folder, products in RULE_DIRS.items():

@@ -69,7 +69,7 @@ Wykonaj [wymagania i architekturę](01-wymagania-i-architektura.md). W przykład
    Copy-Item -LiteralPath .\sysmon.local\Sysmon64.exe -Destination .\Sysmon64.exe
    ```
 
-   Profil zbiera uruchomienia procesów (ID 1), ruch i DNS wybranych narzędzi (ID 3 i 22), tworzenie wybranych plików w Downloads, Desktop, Documents i Startup (ID 11), zmiany autostartu w rejestrze (ID 12–14), subskrypcje WMI (ID 19–21) i zmiany obrazu procesu (ID 25). Grupa `windows-sysmon` przesyła też status usługi, zmiany konfiguracji i błędy Sysmona (ID 4, 16 i 255). Sysmon ID 1 zastępuje w tej grupie zbieranie Security 4688. Na stacjach bez Sysmona reguła procesowa może wykorzystać 4688, jeśli audyt zapisuje potrzebne pola. Dokumentacja profilu podaje zakres pozostałych kanałów i kompromisy. [Profil telemetryczny stacji roboczej](06-audyt-wazuh-5.md#profil-telemetryczny-stacji-roboczej)
+   Profil zbiera uruchomienia procesów, wybraną aktywność sieciową, operacje między procesami, wybrane pliki i zmiany w rejestrze. Grupa `windows-sysmon` przesyła też stan usługi, zmiany konfiguracji i błędy Sysmona (ID 4, 16 i 255). Sysmon ID 1 zastępuje w tej grupie zbieranie Security 4688. Na stacjach bez Sysmona reguła procesowa może wykorzystać 4688, jeśli audyt zapisuje potrzebne pola. [Zakres i odbiór profilu Sysmon](06-audyt-wazuh-5.md#zakres-sysmon)
 
 5. W tej samej sesji wklej token dopiero w odpowiedzi na pytanie `Read-Host`. Dodaj `-InstallSysmon` do wywołania, jeśli wykonałeś poprzedni krok. Wrapper sprawdza podpis pakietu, uprawnienia, port, kod instalatora i usługę. W czasie pracy MSI argument z tokenem może być widoczny dla uprzywilejowanych narzędzi na laptopie. Użyj krótkiego tokena o jednym użyciu, a po instalacji usuń zmienną sesji poleceniem `Remove-Variable`.
 
