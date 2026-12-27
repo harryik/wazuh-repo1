@@ -75,7 +75,7 @@ Wykonaj [wymagania i architekturę](01-wymagania-i-architektura.md). W przykład
 
    ```powershell
    $pilotToken = Read-Host 'Wklej jednorazowy token Wazuh' -AsSecureString
-   .\scripts\deploy-wazuh-windows.ps1 -ClientId example-client -Profile Workstation -ManagerHost 'siem.example.net' -EnrollmentToken $pilotToken
+   .\scripts\deploy-wazuh-windows.ps1 -ClientId example-client -DeviceRole Workstation -ManagerHost 'siem.example.net' -EnrollmentToken $pilotToken
    Remove-Variable pilotToken
    Get-Service WazuhSvc
    Select-String -Path 'C:\Program Files (x86)\ossec-agent\ossec.log' -Pattern 'enrollment succeeded'

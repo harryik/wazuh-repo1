@@ -20,7 +20,7 @@ param(
     [securestring]$EnrollmentToken,
 
     [ValidateSet('Workstation', 'Server', 'DomainController')]
-    [string]$Profile = 'Workstation',
+    [string]$DeviceRole = 'Workstation',
 
     [switch]$InstallSysmon
 )
@@ -28,14 +28,14 @@ param(
 $ErrorActionPreference = 'Stop'
 
 try {
-    if ($InstallSysmon -and $Profile -ne 'Workstation') {
+    if ($InstallSysmon -and $DeviceRole -ne 'Workstation') {
         throw 'Profil instalatora Sysmon jest przeznaczony dla stacji roboczych.'
     }
     $profileGroup = @{
         Workstation = 'windows-workstation'
         Server = 'windows-server'
         DomainController = 'windows-domain-controller'
-    }[$Profile]
+    }[$DeviceRole]
     $agentGroups = "windows-base,client-$ClientId,$profileGroup"
 
     $identity = [Security.Principal.WindowsIdentity]::GetCurrent()

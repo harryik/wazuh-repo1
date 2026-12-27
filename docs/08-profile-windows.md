@@ -1,8 +1,8 @@
 # 08. Profile Windows dla Wazuh 5.0.0
 
-Utwórz grupy dla używanych ról. Kolejność przypisania to `windows-base`, `client-<ID>`, jedna grupa roli, a na stacji roboczej opcjonalnie `windows-sysmon` jako ostatnia. Rolę instalatora ustaw parametrem `-Profile`. Grupy lokalnych monitorów i widoków zachowują filtr `client-<ID>`. [Kolejność grup Wazuh](https://documentation.wazuh.com/current/user-manual/agent/agent-management/grouping-agents.html)
+Utwórz grupy dla używanych ról. Kolejność przypisania to `windows-base`, `client-<ID>`, jedna grupa roli, a na stacji roboczej opcjonalnie `windows-sysmon` jako ostatnia. Rolę instalatora ustaw parametrem `-DeviceRole`. Grupy lokalnych monitorów i widoków zachowują filtr `client-<ID>`. [Kolejność grup Wazuh](https://documentation.wazuh.com/current/user-manual/agent/agent-management/grouping-agents.html)
 
-| Urządzenie | `-Profile` | Grupa roli i konfiguracja | Zakres |
+| Urządzenie | `-DeviceRole` | Grupa roli i konfiguracja | Zakres |
 | --- | --- | --- | --- |
 | Laptop lub komputer pracownika | `Workstation` (domyślny) | [windows-workstation](../base/agent/windows-workstation/agent.conf) | Filtr Security z bazy i FIM Dokumentów oraz Pulpitu. Opcjonalny profil Sysmon liczy procesy przez ID 1 i zastępuje Security 4688. |
 | Windows Server bez roli DC | `Server` | [windows-server](../base/agent/windows-server/agent.conf) | Security obejmuje m.in. logowanie interaktywne i RDP, procesy, usługi, zadania oraz cykl życia lokalnych kont i grup. |
