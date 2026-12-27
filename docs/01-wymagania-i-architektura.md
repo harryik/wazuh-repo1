@@ -25,14 +25,13 @@ Agent czyta źródła systemowe i wysyła zdarzenia do Managera po HTTPS na `151
 
 ## Instalacja u klienta i przyszła centrala
 
-Każdy klient ma własny Manager, Indexer i Dashboard, a jego agenci rejestrują się lokalnie. Instalacja klienta samodzielnie zbiera dane, wykrywa zdarzenia i obsługuje alerty. Docelowo uzgodniony zakres danych trafia z instalacji klienta do Technopartnera. Każda instalacja ma własną rejestrację agentów, certyfikaty i politykę retencji. Pierwszy pilotaż sprawdza lokalny przepływ na jednym laptopie testowym. [Plan przepływu do Technopartnera](06-audyt-wazuh-5.md#przepływ-danych-do-technopartnera)
+Każdy klient ma własny Manager, Indexer i Dashboard, a jego agenci rejestrują się lokalnie. Instalacja samodzielnie zbiera dane, wykrywa zdarzenia i obsługuje alerty. Pierwsze wdrożenie działa bez zdalnych połączeń CCS. Po jego odbiorze podłącz centralny Indexer i wykonaj testy przed wdrożeniem drugiej firmy. [Cross-Cluster Search](07-cross-cluster-search.md)
 
 ## Dostęp dla wielu firm
 
-- Przypisz każdy agent do dokładnie jednej grupy `client-*`. Windows dostaje również `windows-base` i opcjonalnie `windows-sysmon`, przypisywane po grupach bazowych. Czujnik sieciowy dostaje własną grupę `sensor-*`. Do identyfikacji klienta używaj `wazuh.agent.groups` w WCS.
-- Wspólny dashboard jest dla operatorów MSP. Jeżeli klienci mają się logować, skonfiguruj izolację dokumentów (DLS) w Indexerze, dostęp do odpowiedniej przestrzeni Dashboardu i ograniczenia ról API Managera. Dla `example-client` filtr DLS na dozwolonych indeksach WCS ma postać `{"term":{"wazuh.agent.groups":"client-example-client"}}`. Sprawdź każdy indeks i każdą rolę na oddzielnym koncie testowym. Filtr na dashboardzie służy wyłącznie do nawigacji. [Role Wazuh](https://documentation.wazuh.com/current/user-manual/user-administration/rbac.html)
-- Jeżeli klient wymaga odrębnej administracji, retencji lub granicy bezpieczeństwa obejmującej wszystkie dane, użyj oddzielnego stosu dla tej firmy. Ten sam szablon pasuje do obu modeli.
-- Ustal podstawę prawną i retencję z osobą odpowiedzialną za ochronę danych. Nazwy plików, ścieżki, argumenty procesów i zapytania DNS mogą zawierać dane osobowe. Profil przykładowego klienta ma wyłączone przesyłanie różnic treści dokumentów. Powiadomienia zawierają nazwę klienta i monitora, a szczegóły pozostają w panelu.
+- Każdy agent należy do jednej grupy `client-*`. Windows dostaje też `windows-base` i jedną grupę roli. Na stacjach roboczych można dodać `windows-sysmon` jako ostatnią grupę. Czujnik sieciowy dostaje własną grupę `sensor-*`. [Profile Windows](08-profile-windows.md)
+- Grupa klienta w `wazuh.agent.groups` obsługuje lokalne filtry dashboardu i monitorów. Każdy klient używa własnego Dashboardu i ról. Dostęp centrali do danych zdalnego klastra egzekwują role Indexera. [Role Wazuh](https://documentation.wazuh.com/current/user-manual/user-administration/rbac.html)
+- Ustal zakres danych i retencję z klientem. Nazwy plików, ścieżki, argumenty procesów i zapytania DNS mogą zawierać dane osobowe. Profil stacji roboczej ma wyłączone przesyłanie różnic treści dokumentów. Powiadomienia z szablonów przekazują podsumowanie, a dostęp do szczegółów podlega uprawnieniom w panelu.
 
 ## Słowniczek
 
@@ -47,4 +46,4 @@ Każdy klient ma własny Manager, Indexer i Dashboard, a jego agenci rejestrują
 | Detektor i znalezisko | Detektor cyklicznie stosuje reguły do zdarzeń. Każde dopasowanie generuje znalezisko do analizy. |
 | Monitor i kanał | Monitor sprawdza próg lub filtr. Kanał dostarcza wiadomość po uruchomieniu wyzwalacza monitora. |
 | SPAN (Switched Port Analyzer) | Funkcja przełącznika kopiująca ruch z wybranych portów lub sieci na port czujnika, aby Suricata mogła go analizować. |
-| Active Response | Automatyczne działanie na urządzeniu, np. blokada połączenia. Profil laptopów wyłącza wykonywanie takich działań. |
+| Active Response | Automatyczne działanie na urządzeniu, np. blokada połączenia. Profil bazowy Windows wyłącza wykonywanie takich działań. |

@@ -19,12 +19,25 @@ param(
     [Parameter(Mandatory)]
     [securestring]$EnrollmentToken,
 
+    [ValidateSet('Workstation', 'Server', 'DomainController')]
+    [string]$DeviceRole = 'Workstation',
+
     [switch]$InstallSysmon
 )
 
 $ErrorActionPreference = 'Stop'
 
 try {
+    if ($InstallSysmon -and $DeviceRole -ne 'Workstation') {
+        throw 'Profil instalatora Sysmon jest przeznaczony dla stacji roboczych.'
+    }
+    $profileGroup = @{
+        Workstation = 'windows-workstation'
+        Server = 'windows-server'
+        DomainController = 'windows-domain-controller'
+    }[$DeviceRole]
+    $agentGroups = "windows-base,client-$ClientId,$profileGroup"
+
     $identity = [Security.Principal.WindowsIdentity]::GetCurrent()
     $principal = [Security.Principal.WindowsPrincipal]::new($identity)
     if (-not $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {
@@ -57,7 +70,7 @@ try {
         }
     }
 
-    if (-not $PSCmdlet.ShouldProcess($env:COMPUTERNAME, "Install Wazuh agent in windows-base,client-$ClientId")) {
+    if (-not $PSCmdlet.ShouldProcess($env:COMPUTERNAME, "Install Wazuh agent in $agentGroups")) {
         return
     }
 
@@ -67,7 +80,7 @@ try {
         if ($token -notmatch '\A[A-Za-z0-9._+/=-]+\z') {
             throw 'Token powinien byc pojedynczym ciagiem znakow bez spacji i cudzyslowow.'
         }
-        $msiArgs = '/i "{0}" /qn /norestart WAZUH_AGENT_GROUP="windows-base,client-{1}" WAZUH_ENROLLMENT_TOKEN="{2}"' -f $msi, $ClientId, $token
+        $msiArgs = '/i "{0}" /qn /norestart WAZUH_AGENT_GROUP="{1}" WAZUH_ENROLLMENT_TOKEN="{2}"' -f $msi, $agentGroups, $token
         $install = Start-Process -FilePath 'msiexec.exe' -ArgumentList $msiArgs -Wait -PassThru
     } finally {
         [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($pointer)

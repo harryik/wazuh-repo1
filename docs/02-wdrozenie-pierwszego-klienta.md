@@ -1,21 +1,21 @@
 # 02. Wdrożenie pierwszego klienta
 
-Wykonaj [wymagania i architekturę](01-wymagania-i-architektura.md). W przykładach `siem.example.net` to nazwa Managera z Twojego certyfikatu i tokena. Zacznij pracę na stanowisku testowym bez dokumentów klientów.
+Wykonaj [wymagania i architekturę](01-wymagania-i-architektura.md). W przykładach `siem.example.net` to nazwa Managera z Twojego certyfikatu i tokena. Zacznij pracę na stanowisku testowym bez dokumentów klientów. Etap obejmuje wyłącznie lokalny stos Wazuh 5.0.0.
 
 ## 1. Utwórz grupy i wgraj konfigurację
 
-1. W Dashboardzie otwórz **Menu → Agents management → Groups → Add new group**. Utwórz `windows-base`, `client-example-client` i, jeśli pilot obejmuje Sysmon, `windows-sysmon`.
-2. Pobierz repozytorium na Managerze lub stacji administracyjnej z dostępem do niego.
+1. W Dashboardzie otwórz **Menu → Agents management → Groups → Add new group**. Utwórz `windows-base`, `client-example-client`, `windows-workstation` i opcjonalnie `windows-sysmon`. Grupa `client-example-client` może pozostać bez własnej konfiguracji agenta.
+2. Pobierz repozytorium i zweryfikuj profile na Managerze.
 
    ```bash
    git clone https://github.com/harryik/wazuh-repo1.git
    cd wazuh-repo1
    sudo /var/wazuh-manager/bin/verify-agent-conf -f "$PWD/base/agent/windows-base/agent.conf"
+   sudo /var/wazuh-manager/bin/verify-agent-conf -f "$PWD/base/agent/windows-workstation/agent.conf"
    sudo /var/wazuh-manager/bin/verify-agent-conf -f "$PWD/base/agent/windows-sysmon/agent.conf"
-   sudo /var/wazuh-manager/bin/verify-agent-conf -f "$PWD/clients/example-client/agent.conf"
    ```
 
-3. W **Agents management → Groups → Edit group configuration** wklej właściwy plik dla każdej grupy. Użyj `base/agent/windows-base/agent.conf`, `clients/example-client/agent.conf` i, dla grupy opcjonalnej, `base/agent/windows-sysmon/agent.conf`. Przy aktualizacji istniejącego środowiska najpierw przygotuj i przypisz nową grupę do maszyn z działającym Sysmonem, a potem wgraj nową konfigurację `windows-base`. Ostatnia przypisana grupa ma pierwszeństwo przy nakładających się ustawieniach. Na laptopie sprawdź skuteczną konfigurację Security i Sysmon. [Kolejność grup Wazuh](https://documentation.wazuh.com/current/user-manual/agent/agent-management/grouping-agents.html)
+3. W **Agents management → Groups → Edit group configuration** wklej do każdej używanej grupy Windows odpowiedni plik `base/agent/<grupa>/agent.conf`. Dla serwerów, kontrolerów domeny i wcześniejszej instalacji z FIM w grupie klienta skorzystaj z [instrukcji profili i migracji](08-profile-windows.md).
 4. W zwykłej sesji PowerShell konta używanego na laptopie testowym odczytaj faktyczne ścieżki Dokumentów i Pulpitu. Polecenia działają także przy przekierowaniu do OneDrive. Wynik jest zależny od zalogowanego użytkownika.
 
    ```powershell
@@ -23,7 +23,7 @@ Wykonaj [wymagania i architekturę](01-wymagania-i-architektura.md). W przykład
    [Environment]::GetFolderPath([Environment+SpecialFolder]::DesktopDirectory)
    ```
 
-   Jeśli wzorce w `clients/example-client/agent.conf` nie obejmują tych katalogów, wpisz w profilu pilota rzeczywiste ścieżki obu folderów. Sprawdź też warunki `file.path` w regułach `fim-sensitive-docs-activity.yml` i `fim-ransomware-extension.yml`, zwłaszcza gdy katalogi są poza `C:\Users\` lub mają inne nazwy. Zachowaj `report_changes="no"`, żeby FIM nie przekazywał różnic treści dokumentów. Przy włączonym Files On-Demand rozpocznij od lokalnie dostępnych plików testowych i sprawdź, czy pierwszy skan powoduje dodatkową synchronizację. [Przenoszenie folderów Windows do OneDrive](https://learn.microsoft.com/en-us/sharepoint/redirect-known-folders)
+   Jeśli wzorce w `base/agent/windows-workstation/agent.conf` nie obejmują tych katalogów, wpisz w profilu pilota rzeczywiste ścieżki obu folderów. Sprawdź też warunki `file.path` w regułach `fim-sensitive-docs-activity.yml` i `fim-ransomware-extension.yml`, zwłaszcza gdy katalogi są poza `C:\Users\` lub mają inne nazwy. Zachowaj `report_changes="no"`, żeby FIM nie przekazywał różnic treści dokumentów. Przy włączonym Files On-Demand rozpocznij od lokalnie dostępnych plików testowych i sprawdź, czy pierwszy skan powoduje dodatkową synchronizację. [Przenoszenie folderów Windows do OneDrive](https://learn.microsoft.com/en-us/sharepoint/redirect-known-folders)
 
 ## 2. Przygotuj token i laptop
 
@@ -75,13 +75,13 @@ Wykonaj [wymagania i architekturę](01-wymagania-i-architektura.md). W przykład
 
    ```powershell
    $pilotToken = Read-Host 'Wklej jednorazowy token Wazuh' -AsSecureString
-   .\scripts\deploy-wazuh-windows.ps1 -ClientId example-client -ManagerHost 'siem.example.net' -EnrollmentToken $pilotToken
+   .\scripts\deploy-wazuh-windows.ps1 -ClientId example-client -DeviceRole Workstation -ManagerHost 'siem.example.net' -EnrollmentToken $pilotToken
    Remove-Variable pilotToken
    Get-Service WazuhSvc
    Select-String -Path 'C:\Program Files (x86)\ossec-agent\ossec.log' -Pattern 'enrollment succeeded'
    ```
 
-6. Wybierz **Agents management → Summary**. Otwórz laptop, potwierdź status **Active** i członkostwo w `windows-base` oraz `client-example-client`. Jeśli Sysmon działa i ma uzgodniony profil, przypisz `windows-sysmon` jako ostatnią grupę z ustawieniami kanałów Windows. Przypisanie tej grupy zastępuje zbieranie 4688, więc przed usunięciem lub wyłączeniem Sysmona zdejmij tę grupę. Daj kilka minut na synchronizację. Na Managerze możesz potwierdzić przypisanie również z terminala.
+6. Wybierz **Agents management → Summary**. Otwórz laptop, potwierdź status **Active** i członkostwo kolejno w `windows-base`, `client-example-client` i `windows-workstation`. Jeśli Sysmon działa i ma uzgodniony profil, przypisz `windows-sysmon` jako ostatnią grupę z ustawieniami kanałów Windows. Przypisanie tej grupy zastępuje zbieranie 4688, więc przed usunięciem lub wyłączeniem Sysmona zdejmij tę grupę. Daj kilka minut na synchronizację. Na Managerze możesz potwierdzić przypisanie również z terminala.
 
    ```bash
    sudo /var/wazuh-manager/bin/agent_groups -l -g client-example-client
@@ -150,4 +150,4 @@ Cykl zmian to **Draft → Test → Custom → Security Analytics Detector**. Dop
 
 Na istniejącym Indexerze sprawdź w **Dev Tools** poleceniem `GET .opendistro-alerting-alerts/_mapping/field/agg_alert_content.bucket.key*`, czy inne monitory nie utrwaliły klucza kubełka jako `text`. Zachowaj wyłącznie grupowanie `composite` i rozmiar strony co najmniej `1000`. Jeżeli klucz ma typ `text`, wstrzymaj aktywację monitorów kubełkowych i uzgodnij migrację indeksu Alerting z administratorem. [Konwencja monitorów Wazuh 5.0](https://github.com/adampielak/wazuh5-homelab-ruleset/blob/77c21ea7329b5aead020866a389606978a1ad194/README.md#monitors)
 
-Zakończ [testami pilota](05-testy-i-troubleshooting.md) przed wdrożeniem na pozostałe laptopy.
+Zakończ [testami pilota](05-testy-i-troubleshooting.md) przed rozszerzeniem wdrożenia na pozostałe stacje. Po odbiorze lokalnego Wazuh przejdź do [uruchomienia CCS](07-cross-cluster-search.md) przed wdrożeniem kolejnej firmy.

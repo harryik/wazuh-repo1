@@ -4,7 +4,7 @@ Wykonuj te testy na laptopie pilotażowym i w testowym kanale powiadomień. Uży
 
 ## Testy akceptacyjne
 
-1. **Agent i grupy.** W Windows PowerShell uruchom poniższe polecenia i sprawdź **Agents management → Summary**. Oczekuj `TcpTestSucceeded: True`, usługi `Running`, aktywnego agenta i grup `windows-base` oraz `client-example-client`.
+1. **Agent i grupy.** W Windows PowerShell uruchom poniższe polecenia i sprawdź **Agents management → Summary**. Oczekuj `TcpTestSucceeded: True`, usługi `Running`, aktywnego agenta i grup `windows-base`, `client-example-client` oraz `windows-workstation`.
 
    ```powershell
    Test-NetConnection -ComputerName 'siem.example.net' -Port 1517
@@ -97,7 +97,9 @@ Po zmianach wejdź na GitHub w **Actions → Walidacja Wazuh 5.0 → odpowiedni 
 ```bash
 sudo /var/wazuh-manager/bin/verify-agent-conf -f "$PWD/base/agent/windows-base/agent.conf"
 sudo /var/wazuh-manager/bin/verify-agent-conf -f "$PWD/base/agent/windows-sysmon/agent.conf"
-sudo /var/wazuh-manager/bin/verify-agent-conf -f "$PWD/clients/example-client/agent.conf"
+sudo /var/wazuh-manager/bin/verify-agent-conf -f "$PWD/base/agent/windows-workstation/agent.conf"
+sudo /var/wazuh-manager/bin/verify-agent-conf -f "$PWD/base/agent/windows-server/agent.conf"
+sudo /var/wazuh-manager/bin/verify-agent-conf -f "$PWD/base/agent/windows-domain-controller/agent.conf"
 ```
 
 ## Skalowanie MSP

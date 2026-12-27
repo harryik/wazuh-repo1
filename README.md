@@ -2,24 +2,24 @@
 
 [![Walidacja Wazuh 5.0](https://github.com/harryik/wazuh-repo1/actions/workflows/validate.yml/badge.svg?branch=main)](https://github.com/harryik/wazuh-repo1/actions/workflows/validate.yml)
 
-Szablon dla dostawcy usług zarządzanych (MSP), z pierwszym profilem `example-client` dla laptopów Windows. Pilotaż zakłada stos Wazuh u klienta. Zawiera wspólną konfigurację stacji, profil Sysmon włączany osobną grupą, monitorowanie integralności plików (FIM), reguły detekcji i natywne powiadomienia. Opcjonalny czujnik Suricata dodaje widoczność sieciową.
+Szablon dla dostawcy usług zarządzanych (MSP). Wazuh 5.0.0 działa jako samodzielny stos u pierwszego klienta. Zacznij od laptopa lub komputera testowego. Dostępne są trzy profile Windows dla stacji roboczej, serwera i kontrolera domeny. Telemetrię można rozszerzyć o Sysmon na stacjach roboczych i osobny czujnik Suricata.
+
+Po odbiorze lokalnego wdrożenia podłącz centralny Indexer przez **Cross-Cluster Search** i przejdź testy odbioru przed wdrożeniem kolejnej firmy. Konfigurację z `central/` stosuje się dopiero na tym etapie.
 
 ```text
-Laptopy Windows ─┐   1517/TCP HTTPS, TLS 1.3    bezpośrednio
-Czujnik Linux ───┴─────────────────────► Manager ─────► Indexer ──► Dashboard
-                                                           └──────► Powiadomienia
+Agenci ── 1517/TCP HTTPS ──► lokalny Manager ──► lokalny Indexer ──► Dashboard i Alerting
 ```
-
-Zacznij na jednym laptopie testowym. Przykładowa etykieta wdrożenia `client=example-client` odpowiada profilowi `clients/example-client/` i grupie `client-example-client`. Laptop należy też do wspólnej grupy `windows-base`. Widoki i monitory filtrują klientów po `wazuh.agent.groups`. Zasady izolacji danych znajdziesz w poradniku architektury.
 
 1. [Wymagania i architektura](docs/01-wymagania-i-architektura.md) — przygotuj środowisko i dostęp.
 2. [Pierwszy laptop klienta](docs/02-wdrozenie-pierwszego-klienta.md) — grupy, token, MSI, dashboard i monitory.
 3. [Nowy klient](docs/03-dodawanie-nowego-klienta.md) — utwórz profil kolejnej firmy.
 4. [Suricata](docs/04-modul-suricata.md) — uruchom opcjonalny czujnik sieciowy.
 5. [Testy i troubleshooting](docs/05-testy-i-troubleshooting.md) — sprawdź każdy etap i znajdź przyczynę błędów.
-6. [Audyt Wazuh 5.0 i plan centralizacji](docs/06-audyt-wazuh-5.md) — sprawdź zakres zbieranej telemetrii, źródła, wyniki walidacji i plan przepływu danych do Technopartnera.
+6. [Audyt Wazuh 5.0](docs/06-audyt-wazuh-5.md) — telemetria, źródła i wyniki walidacji pilota.
+7. [Cross-Cluster Search](docs/07-cross-cluster-search.md) — szablon połączenia, testy dostępu i wycofanie zmian.
+8. [Profile Windows](docs/08-profile-windows.md) — grupy, audyt Windows i odbiór każdego profilu.
 
-`base/` zawiera ustawienia wspólne, `clients/` profile firm, `modules/` dodatki, a `scripts/` wrapper oficjalnego instalatora Windows. GitHub Actions sprawdza poprawność plików i skanuje historię pod kątem sekretów. Akceptację konfiguracji, import i poprawne dopasowanie reguł sprawdza się na pilotażowej instalacji Wazuh 5.0.0.
+`base/` zawiera ustawienia wspólne, `clients/` karty wdrożeń, `modules/` dodatki, a `scripts/` wrapper oficjalnego instalatora Windows. GitHub Actions sprawdza poprawność plików i skanuje historię pod kątem sekretów. Akceptację konfiguracji, import i poprawne dopasowanie reguł sprawdza się na pilotażowej instalacji Wazuh 5.0.0.
 
 ## Wzorce open source
 
