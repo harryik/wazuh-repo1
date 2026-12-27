@@ -1,0 +1,15 @@
+# Uruchom po pilotażu w Dev Tools centrali. Podstaw alias instalacji z jej karty.
+GET /_remote/info
+
+# Test wykonaj również jako analityk z dostępem wyłącznie do wskazanych znalezisk.
+GET /example-client-prod-01:wazuh-findings-v5-*/_search
+{
+  "size": 0,
+  "track_total_hits": true,
+  "query": {
+    "range": { "@timestamp": { "gte": "now-24h" } }
+  }
+}
+
+# Próba ujemna. Wskaż istniejący indeks zdarzeń i oczekuj odmowy dla konta analityka.
+GET /example-client-prod-01:wazuh-events-v5-system-activity/_search?size=0

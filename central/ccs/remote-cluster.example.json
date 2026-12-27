@@ -1,0 +1,9 @@
+{
+  "persistent": {
+    "cluster.remote.example-client-prod-01.mode": "sniff",
+    "cluster.remote.example-client-prod-01.seeds": [
+      "indexer.example-client.example.net:9300"
+    ],
+    "cluster.remote.example-client-prod-01.skip_unavailable": false
+  }
+}
