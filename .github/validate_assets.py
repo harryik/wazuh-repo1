@@ -103,6 +103,8 @@ def validate_windows_sources():
     network_images = included_images("NetworkConnect")
     require(network_images and network_images == included_images("DnsQuery"), profile,
             "NetworkConnect and DnsQuery must use the same process filters")
+    shells = {("end with", "\\" + name) for name in ("cmd.exe", "powershell.exe", "pwsh.exe")}
+    require(shells <= network_images, profile, "CMD and PowerShell must be covered by both network filters")
 
 
 def validate_rules(schema, fields):

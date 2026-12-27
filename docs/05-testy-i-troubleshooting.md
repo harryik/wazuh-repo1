@@ -62,7 +62,7 @@ Wykonuj te testy na laptopie pilotażowym i w testowym kanale powiadomień. Uży
    } | Group-Object Id | Sort-Object Name | Select-Object Name, Count
    ```
 
-3. Sprawdź dozwolone połączenie testowe wykonane przez `curl.exe` oraz powiązane DNS (ID 3 i 22, o ile powstało zapytanie). Utwórz testowy plik `.ps1` z samym komentarzem w katalogu Temp i porównaj go z testowym plikiem `.txt` w tym samym miejscu. ID 11 powinno objąć skrypt. Na pliku z testowym Mark of the Web sprawdź ID 15 oraz dostępność szczegółów po normalizacji. Używaj plików testowych bez danych klientów.
+3. Uruchom `cmd.exe /c "echo test Sysmona"` i sprawdź ID 1 oraz wiersz poleceń w Wazuh. Sprawdź dozwolone połączenie testowe wykonane przez `curl.exe` oraz powiązane DNS (ID 3 i 22, o ile powstało zapytanie). Utwórz testowy plik `.ps1` z samym komentarzem w katalogu Temp i porównaj go z testowym plikiem `.txt` w tym samym miejscu. ID 11 powinno objąć skrypt. Na pliku z testowym Mark of the Web sprawdź ID 15 oraz dostępność szczegółów po normalizacji. Używaj plików testowych bez danych klientów.
 4. Dla ID 8, 10 i 12–14 użyj zatwierdzonych próbek lub zdarzeń z normalnej pracy. Porównaj w miarę dostępności źródło, cel, maskę dostępu lub ścieżkę rejestru. Oceniaj liczbę zdarzeń osobno dla każdego ID. Brak tych zdarzeń przy zwykłej pracy sam w sobie nie potwierdza ani nie wyklucza działania filtra.
 5. Przy nadmiernym wolumenie przywróć poprzedni plik Sysmon oraz poprzednią konfigurację grupy i sprawdź ID 16 oraz stan usługi. Jeśli wyłączasz Sysmon całkowicie, najpierw zdejmij grupę `windows-sysmon`, aby agent powrócił do subskrypcji Security 4688.
 

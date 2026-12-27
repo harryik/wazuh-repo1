@@ -29,6 +29,7 @@
       <NetworkConnect onmatch="include">
         <Image condition="end with">\powershell.exe</Image>
         <Image condition="end with">\pwsh.exe</Image>
+        <Image condition="end with">\cmd.exe</Image>
         <Image condition="end with">\mshta.exe</Image>
         <Image condition="end with">\certutil.exe</Image>
         <Image condition="end with">\bitsadmin.exe</Image>
@@ -257,6 +258,7 @@
       <DnsQuery onmatch="include">
         <Image condition="end with">\powershell.exe</Image>
         <Image condition="end with">\pwsh.exe</Image>
+        <Image condition="end with">\cmd.exe</Image>
         <Image condition="end with">\mshta.exe</Image>
         <Image condition="end with">\certutil.exe</Image>
         <Image condition="end with">\bitsadmin.exe</Image>
