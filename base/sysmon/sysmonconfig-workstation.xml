@@ -33,24 +33,27 @@
         <Image condition="end with">\certutil.exe</Image>
         <Image condition="end with">\bitsadmin.exe</Image>
         <Image condition="end with">\curl.exe</Image>
-        <Image condition="end with">\cmd.exe</Image>
         <Image condition="end with">\wscript.exe</Image>
         <Image condition="end with">\cscript.exe</Image>
         <Image condition="end with">\rundll32.exe</Image>
         <Image condition="end with">\regsvr32.exe</Image>
-        <Image condition="end with">\msiexec.exe</Image>
-        <Image condition="contains any">\Users\Public\;\ProgramData\;\Downloads\;\AppData\Local\Temp\</Image>
+        <Image condition="contains any">\Users\Public\;\Downloads\</Image>
       </NetworkConnect>
     </RuleGroup>
-    <!-- ID 8. Najpierw zmierz zdarzenia i zweryfikuj pary procesów w pilocie. -->
+    <!-- ID 8. Źródła z wybranych katalogów użytkowników lub wątek docelowy w LSASS. -->
     <RuleGroup name="Remote thread creation" groupRelation="or">
-      <CreateRemoteThread onmatch="exclude" />
+      <CreateRemoteThread onmatch="include">
+        <SourceImage condition="contains any">\Users\Public\;\Downloads\;\AppData\Local\Temp\;\AppData\Roaming\</SourceImage>
+        <TargetImage condition="end with">\Windows\System32\lsass.exe</TargetImage>
+      </CreateRemoteThread>
     </RuleGroup>
-    <!-- ID 10. Cel to LSASS w katalogu systemowym. 0x1000 oznacza tylko ograniczone zapytanie. -->
+    <!-- ID 10. Cel to LSASS w katalogu systemowym. Pomijaj prawa ograniczone do zapytań o proces. -->
     <RuleGroup name="LSASS process access" groupRelation="and">
       <ProcessAccess onmatch="include">
         <TargetImage condition="end with">\Windows\System32\lsass.exe</TargetImage>
-        <GrantedAccess condition="is not">0x1000</GrantedAccess>
+      </ProcessAccess>
+      <ProcessAccess onmatch="exclude">
+        <GrantedAccess condition="is any">0x400;0x1000;0x1400</GrantedAccess>
       </ProcessAccess>
     </RuleGroup>
     <!-- ID 11. Pełne ścieżki zadań i Startup oraz wybrane rozszerzenia w katalogach użytkownika i pracy. -->
@@ -258,13 +261,11 @@
         <Image condition="end with">\certutil.exe</Image>
         <Image condition="end with">\bitsadmin.exe</Image>
         <Image condition="end with">\curl.exe</Image>
-        <Image condition="end with">\cmd.exe</Image>
         <Image condition="end with">\wscript.exe</Image>
         <Image condition="end with">\cscript.exe</Image>
         <Image condition="end with">\rundll32.exe</Image>
         <Image condition="end with">\regsvr32.exe</Image>
-        <Image condition="end with">\msiexec.exe</Image>
-        <Image condition="contains any">\Users\Public\;\ProgramData\;\Downloads\;\AppData\Local\Temp\</Image>
+        <Image condition="contains any">\Users\Public\;\Downloads\</Image>
       </DnsQuery>
       <DnsQuery onmatch="exclude">
         <QueryName condition="end with">.arpa</QueryName>

@@ -52,7 +52,7 @@ Wykonuj te testy na laptopie pilotażowym i w testowym kanale powiadomień. Uży
 ## Odbiór rozszerzonego profilu Sysmon
 
 1. Na stacji testowej sprawdź wersję i schemat przez `Sysmon64.exe -s`. Jeśli Sysmon już działa, zachowaj poprzedni plik XML i uzgodnij aktualizację z właścicielem jego konfiguracji. W PowerShellu uruchomionym jako administrator użyj podpisanego pliku `Sysmon64.exe` i polecenia `.\Sysmon64.exe -c .\base\sysmon\sysmonconfig-workstation.xml`. W kanale Sysmon potwierdź zmianę konfiguracji (ID 16) i sprawdź błędy (ID 255). Wgraj też aktualny `agent.conf` do grupy `windows-sysmon` i sprawdź synchronizację.
-2. Przejdź zwykły scenariusz pracy na laptopie. Porównaj dziennik Windows i Discover w tym samym oknie. W Wazuh użyj m.in. `event.dataset: "sysmon"`, `event.code` oraz identyfikatora urządzenia. Poniższe polecenie zlicza dzisiejsze zdarzenia z profilu lokalnie.
+2. Porównaj liczbę zdarzeń według ID na tym samym laptopie przed aktualizacją i po niej, w porównywalnych oknach zwykłej pracy. Uwzględnij aktualizacje aplikacji. Porównaj też dziennik Windows i Discover w tym samym oknie, by sprawdzić, ile zdarzeń trafia do Indexera. W Wazuh użyj m.in. `event.dataset: "sysmon"`, `event.code` oraz identyfikatora urządzenia. Poniższe polecenie zlicza dzisiejsze zdarzenia z profilu lokalnie.
 
    ```powershell
    Get-WinEvent -FilterHashtable @{
