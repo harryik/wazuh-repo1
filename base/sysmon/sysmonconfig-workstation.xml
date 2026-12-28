@@ -41,6 +41,9 @@
         <Image condition="contains any">\Users\Public\;\Downloads\</Image>
       </NetworkConnect>
     </RuleGroup>
+    <RuleGroup name="Driver inventory" groupRelation="or">
+      <DriverLoad onmatch="exclude" />
+    </RuleGroup>
     <!-- ID 8. Źródła z wybranych katalogów użytkowników lub wątek docelowy w LSASS. -->
     <RuleGroup name="Remote thread creation" groupRelation="or">
       <CreateRemoteThread onmatch="include">

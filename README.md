@@ -2,7 +2,7 @@
 
 [![Walidacja Wazuh 5.0](https://github.com/harryik/wazuh-repo1/actions/workflows/validate.yml/badge.svg?branch=main)](https://github.com/harryik/wazuh-repo1/actions/workflows/validate.yml)
 
-Szablon dla dostawcy usług zarządzanych (MSP). Wazuh 5.0.0 działa jako samodzielny stos u pierwszego klienta. Zacznij od laptopa lub komputera testowego. Dostępne są trzy profile Windows dla stacji roboczej, serwera i kontrolera domeny. Telemetrię można rozszerzyć o Sysmon na stacjach roboczych i osobny czujnik Suricata.
+Szablon dla dostawcy usług zarządzanych (MSP). Wazuh 5.0.0 działa jako samodzielny stos u pierwszego klienta. Zacznij od laptopa lub komputera testowego. Dostępne są trzy profile Windows dla stacji roboczej, serwera i kontrolera domeny. Telemetrię można rozszerzyć o Sysmon na stacjach roboczych, serwerach i DC oraz osobny czujnik Suricata.
 
 Po odbiorze lokalnego wdrożenia podłącz centralny Indexer przez **Cross-Cluster Search** i przejdź testy odbioru przed wdrożeniem kolejnej firmy. Konfigurację z `central/` stosuje się dopiero na tym etapie.
 
@@ -18,6 +18,7 @@ Agenci ── 1517/TCP HTTPS ──► lokalny Manager ──► lokalny Indexer
 6. [Audyt Wazuh 5.0](docs/06-audyt-wazuh-5.md) — telemetria, źródła i wyniki walidacji pilota.
 7. [Cross-Cluster Search](docs/07-cross-cluster-search.md) — szablon połączenia, testy dostępu i wycofanie zmian.
 8. [Profile Windows](docs/08-profile-windows.md) — grupy, audyt Windows i odbiór każdego profilu.
+9. [Podpisane aktualizacje Sysmona](docs/09-aktualizacje-sysmona.md) — instalacja i dystrybucja przez grupy Wazuha.
 
 `base/` zawiera ustawienia wspólne, `clients/` karty wdrożeń, `modules/` dodatki, a `scripts/` wrapper oficjalnego instalatora Windows. GitHub Actions sprawdza poprawność plików i skanuje historię pod kątem sekretów. Akceptację konfiguracji, import i poprawne dopasowanie reguł sprawdza się na pilotażowej instalacji Wazuh 5.0.0.
 

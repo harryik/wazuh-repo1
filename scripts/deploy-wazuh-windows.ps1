@@ -28,9 +28,7 @@ param(
 $ErrorActionPreference = 'Stop'
 
 try {
-    if ($InstallSysmon -and $DeviceRole -ne 'Workstation') {
-        throw 'Profil instalatora Sysmon jest przeznaczony dla stacji roboczych.'
-    }
+    $sysmonRole = if ($DeviceRole -eq 'Workstation') { 'workstation' } else { 'server' }
     $profileGroup = @{
         Workstation = 'windows-workstation'
         Server = 'windows-server'
@@ -62,7 +60,7 @@ try {
             $InstallSysmon = $false
         } else {
             $sysmon = (Resolve-Path -LiteralPath '.\Sysmon64.exe').Path
-            $sysmonConfig = (Resolve-Path -LiteralPath "$PSScriptRoot\..\base\sysmon\sysmonconfig-workstation.xml").Path
+            $sysmonConfig = (Resolve-Path -LiteralPath "$PSScriptRoot\..\base\sysmon\sysmonconfig-$sysmonRole.xml").Path
             $signature = Get-AuthenticodeSignature -LiteralPath $sysmon
             if ($signature.Status -ne 'Valid' -or $signature.SignerCertificate.Subject -notmatch '(^|,\s*)(CN|O)=Microsoft Corporation(,|$)') {
                 throw 'Brak waznego podpisu Microsoft na Sysmon64.exe.'

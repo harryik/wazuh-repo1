@@ -57,7 +57,7 @@ Wykonuj te testy na laptopie pilotażowym i w testowym kanale powiadomień. Uży
    ```powershell
    Get-WinEvent -FilterHashtable @{
        LogName = 'Microsoft-Windows-Sysmon/Operational'
-       Id = 1,3,4,8,10,11,12,13,14,15,16,19,20,21,22,25,255
+       Id = 1,3,4,6,8,10,11,12,13,14,15,16,19,20,21,22,25,255
        StartTime = (Get-Date).Date
    } | Group-Object Id | Sort-Object Name | Select-Object Name, Count
    ```
