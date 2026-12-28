@@ -30,7 +30,7 @@ if ((& $script -VerifyOnly) -ne $InitialVersion) { throw 'Unexpected first versi
 if (![Diagnostics.EventLog]::SourceExists('MSP-Sysmon')) {
     New-EventLog -LogName Application -Source MSP-Sysmon
 }
-& $script
+& $script -Initialize
 $action = New-ScheduledTaskAction -Execute "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe" -Argument ('-NoProfile -NonInteractive -File "{0}"' -f $script)
 $trigger = New-ScheduledTaskTrigger -Once -At (Get-Date).AddMinutes(5) -RepetitionInterval (New-TimeSpan -Minutes 30)
 $settings = New-ScheduledTaskSettingsSet -StartWhenAvailable -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -MultipleInstances IgnoreNew

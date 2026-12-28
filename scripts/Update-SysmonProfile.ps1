@@ -1,6 +1,6 @@
 #Requires -Version 5.1
 [CmdletBinding()]
-param([switch]$VerifyOnly)
+param([switch]$VerifyOnly, [switch]$Initialize)
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
 
@@ -52,6 +52,7 @@ try {
         if ($next.Version -le $old.Version) { throw 'Stale or reused version' }
     }
     if ($VerifyOnly) { return $next.Version }
+    if (!$old -and !$Initialize) { throw 'Missing local version state. Reconcile manually.' }
     $exe = "$env:SystemRoot\Sysmon64.exe"
     $sig = Get-AuthenticodeSignature -LiteralPath $exe
     if ($sig.Status -ne 'Valid' -or $sig.SignerCertificate.Subject -notmatch '(^|,\s*)(CN|O)=Microsoft Corporation(,|$)') {

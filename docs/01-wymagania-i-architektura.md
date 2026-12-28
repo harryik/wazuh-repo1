@@ -46,4 +46,4 @@ Każdy klient ma własny Manager, Indexer i Dashboard, a jego agenci rejestrują
 | Detektor i znalezisko | Detektor cyklicznie stosuje reguły do zdarzeń. Każde dopasowanie generuje znalezisko do analizy. |
 | Monitor i kanał | Monitor sprawdza próg lub filtr. Kanał dostarcza wiadomość po uruchomieniu wyzwalacza monitora. |
 | SPAN (Switched Port Analyzer) | Funkcja przełącznika kopiująca ruch z wybranych portów lub sieci na port czujnika, aby Suricata mogła go analizować. |
-| Active Response | Automatyczne działanie na urządzeniu, np. blokada połączenia. Profil bazowy Windows wyłącza wykonywanie takich działań. |
+| Active Response | Automatyczne działanie na urządzeniu, np. blokada połączenia. Jeśli wyłączasz tę funkcję, ustaw `disabled=yes` w lokalnej sekcji `active-response` pliku `ossec.conf`. Agent ignoruje tę sekcję w grupowym `agent.conf`. |
