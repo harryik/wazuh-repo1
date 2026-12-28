@@ -4,10 +4,10 @@
   Źródło: https://github.com/SwiftOnSecurity/sysmon-config/blob/1836897f12fbd6a0a473665ef6abc34a6b497e31/sysmonconfig-export.xml
   Licencja: https://creativecommons.org/licenses/by/4.0/
   Zmiany MSP: wąskie wykluczenia procesów, ograniczony ruch i DNS, wybrane
-  pliki wykonywalne i autostarty oraz skrót SHA256 dla laptopów biurowych.
+  pliki, dostęp do procesów, autostarty oraz skróty SHA256 i IMPHASH.
 -->
 <Sysmon schemaversion="4.90">
-  <HashAlgorithms>SHA256</HashAlgorithms>
+  <HashAlgorithms>SHA256,IMPHASH</HashAlgorithms>
   <CheckRevocation />
   <DnsLookup>false</DnsLookup>
   <EventFiltering>
@@ -24,73 +24,183 @@
         </Rule>
       </ProcessCreate>
     </RuleGroup>
-    <!-- ID 3. Połączenia wybranych narzędzi używanych w regułach procesu. -->
+    <!-- ID 3 i 22 mają ten sam zakres procesów. -->
     <RuleGroup name="Workstation network" groupRelation="or">
       <NetworkConnect onmatch="include">
         <Image condition="end with">\powershell.exe</Image>
         <Image condition="end with">\pwsh.exe</Image>
+        <Image condition="end with">\cmd.exe</Image>
         <Image condition="end with">\mshta.exe</Image>
         <Image condition="end with">\certutil.exe</Image>
         <Image condition="end with">\bitsadmin.exe</Image>
+        <Image condition="end with">\curl.exe</Image>
+        <Image condition="end with">\wscript.exe</Image>
+        <Image condition="end with">\cscript.exe</Image>
+        <Image condition="end with">\rundll32.exe</Image>
+        <Image condition="end with">\regsvr32.exe</Image>
+        <Image condition="contains any">\Users\Public\;\Downloads\</Image>
       </NetworkConnect>
     </RuleGroup>
-    <!-- ID 11. Pliki w typowych katalogach pobierania i pracy oraz wszystkie wpisy Startup. -->
-    <RuleGroup name="User profile executables" groupRelation="or">
+    <!-- ID 8. Źródła z wybranych katalogów użytkowników lub wątek docelowy w LSASS. -->
+    <RuleGroup name="Remote thread creation" groupRelation="or">
+      <CreateRemoteThread onmatch="include">
+        <SourceImage condition="contains any">\Users\Public\;\Downloads\;\AppData\Local\Temp\;\AppData\Roaming\</SourceImage>
+        <TargetImage condition="end with">\Windows\System32\lsass.exe</TargetImage>
+      </CreateRemoteThread>
+    </RuleGroup>
+    <!-- ID 10. Cel to LSASS w katalogu systemowym. Pomijaj prawa ograniczone do zapytań o proces. -->
+    <RuleGroup name="LSASS process access" groupRelation="and">
+      <ProcessAccess onmatch="include">
+        <TargetImage condition="end with">\Windows\System32\lsass.exe</TargetImage>
+      </ProcessAccess>
+      <ProcessAccess onmatch="exclude">
+        <GrantedAccess condition="is any">0x400;0x1000;0x1400</GrantedAccess>
+      </ProcessAccess>
+    </RuleGroup>
+    <!-- ID 11. Pełne ścieżki zadań i Startup oraz wybrane rozszerzenia w katalogach użytkownika i pracy. -->
+    <RuleGroup name="Workstation file creation" groupRelation="or">
       <FileCreate onmatch="include">
-        <Rule name="EXE in user working folders" groupRelation="and">
+        <TargetFilename condition="contains">\Microsoft\Windows\Start Menu\Programs\Startup\</TargetFilename>
+        <TargetFilename condition="begin with">C:\Windows\System32\Tasks\</TargetFilename>
+        <Rule name="User file exe" groupRelation="and">
           <TargetFilename condition="contains">\Users\</TargetFilename>
-          <TargetFilename condition="contains any">\Downloads\;\Desktop\;\Documents\</TargetFilename>
+          <TargetFilename condition="excludes">\AppData\</TargetFilename>
+          <TargetFilename condition="contains any">\Downloads\;\Desktop\;\Documents\;\Users\Public\</TargetFilename>
           <TargetFilename condition="end with">.exe</TargetFilename>
         </Rule>
-        <Rule name="DLL in user working folders" groupRelation="and">
+        <Rule name="User file dll" groupRelation="and">
           <TargetFilename condition="contains">\Users\</TargetFilename>
-          <TargetFilename condition="contains any">\Downloads\;\Desktop\;\Documents\</TargetFilename>
+          <TargetFilename condition="excludes">\AppData\</TargetFilename>
+          <TargetFilename condition="contains any">\Downloads\;\Desktop\;\Documents\;\Users\Public\</TargetFilename>
           <TargetFilename condition="end with">.dll</TargetFilename>
         </Rule>
-        <Rule name="MSI in user working folders" groupRelation="and">
+        <Rule name="User file msi" groupRelation="and">
           <TargetFilename condition="contains">\Users\</TargetFilename>
-          <TargetFilename condition="contains any">\Downloads\;\Desktop\;\Documents\</TargetFilename>
+          <TargetFilename condition="excludes">\AppData\</TargetFilename>
+          <TargetFilename condition="contains any">\Downloads\;\Desktop\;\Documents\;\Users\Public\</TargetFilename>
           <TargetFilename condition="end with">.msi</TargetFilename>
         </Rule>
-        <Rule name="PowerShell script in user working folders" groupRelation="and">
+        <Rule name="User file iso" groupRelation="and">
           <TargetFilename condition="contains">\Users\</TargetFilename>
-          <TargetFilename condition="contains any">\Downloads\;\Desktop\;\Documents\</TargetFilename>
+          <TargetFilename condition="excludes">\AppData\</TargetFilename>
+          <TargetFilename condition="contains any">\Downloads\;\Desktop\;\Documents\;\Users\Public\</TargetFilename>
+          <TargetFilename condition="end with">.iso</TargetFilename>
+        </Rule>
+        <Rule name="User file img" groupRelation="and">
+          <TargetFilename condition="contains">\Users\</TargetFilename>
+          <TargetFilename condition="excludes">\AppData\</TargetFilename>
+          <TargetFilename condition="contains any">\Downloads\;\Desktop\;\Documents\;\Users\Public\</TargetFilename>
+          <TargetFilename condition="end with">.img</TargetFilename>
+        </Rule>
+        <Rule name="User file vhd" groupRelation="and">
+          <TargetFilename condition="contains">\Users\</TargetFilename>
+          <TargetFilename condition="excludes">\AppData\</TargetFilename>
+          <TargetFilename condition="contains any">\Downloads\;\Desktop\;\Documents\;\Users\Public\</TargetFilename>
+          <TargetFilename condition="end with">.vhd</TargetFilename>
+        </Rule>
+        <Rule name="User file vhdx" groupRelation="and">
+          <TargetFilename condition="contains">\Users\</TargetFilename>
+          <TargetFilename condition="excludes">\AppData\</TargetFilename>
+          <TargetFilename condition="contains any">\Downloads\;\Desktop\;\Documents\;\Users\Public\</TargetFilename>
+          <TargetFilename condition="end with">.vhdx</TargetFilename>
+        </Rule>
+        <Rule name="User file chm" groupRelation="and">
+          <TargetFilename condition="contains">\Users\</TargetFilename>
+          <TargetFilename condition="excludes">\AppData\</TargetFilename>
+          <TargetFilename condition="contains any">\Downloads\;\Desktop\;\Documents\;\Users\Public\</TargetFilename>
+          <TargetFilename condition="end with">.chm</TargetFilename>
+        </Rule>
+        <Rule name="User file scr" groupRelation="and">
+          <TargetFilename condition="contains">\Users\</TargetFilename>
+          <TargetFilename condition="excludes">\AppData\</TargetFilename>
+          <TargetFilename condition="contains any">\Downloads\;\Desktop\;\Documents\;\Users\Public\</TargetFilename>
+          <TargetFilename condition="end with">.scr</TargetFilename>
+        </Rule>
+        <Rule name="User script or shortcut ps1" groupRelation="and">
+          <TargetFilename condition="contains">\Users\</TargetFilename>
+          <TargetFilename condition="contains any">\Downloads\;\Desktop\;\Documents\;\Users\Public\</TargetFilename>
           <TargetFilename condition="end with">.ps1</TargetFilename>
         </Rule>
-        <Rule name="Batch file in user working folders" groupRelation="and">
+        <Rule name="User script or shortcut bat" groupRelation="and">
           <TargetFilename condition="contains">\Users\</TargetFilename>
-          <TargetFilename condition="contains any">\Downloads\;\Desktop\;\Documents\</TargetFilename>
+          <TargetFilename condition="contains any">\Downloads\;\Desktop\;\Documents\;\Users\Public\</TargetFilename>
           <TargetFilename condition="end with">.bat</TargetFilename>
         </Rule>
-        <Rule name="CMD script in user working folders" groupRelation="and">
+        <Rule name="User script or shortcut cmd" groupRelation="and">
           <TargetFilename condition="contains">\Users\</TargetFilename>
-          <TargetFilename condition="contains any">\Downloads\;\Desktop\;\Documents\</TargetFilename>
+          <TargetFilename condition="contains any">\Downloads\;\Desktop\;\Documents\;\Users\Public\</TargetFilename>
           <TargetFilename condition="end with">.cmd</TargetFilename>
         </Rule>
-        <Rule name="VBScript in user working folders" groupRelation="and">
+        <Rule name="User script or shortcut vbs" groupRelation="and">
           <TargetFilename condition="contains">\Users\</TargetFilename>
-          <TargetFilename condition="contains any">\Downloads\;\Desktop\;\Documents\</TargetFilename>
+          <TargetFilename condition="contains any">\Downloads\;\Desktop\;\Documents\;\Users\Public\</TargetFilename>
           <TargetFilename condition="end with">.vbs</TargetFilename>
         </Rule>
-        <Rule name="JavaScript in user working folders" groupRelation="and">
+        <Rule name="User script or shortcut js" groupRelation="and">
           <TargetFilename condition="contains">\Users\</TargetFilename>
-          <TargetFilename condition="contains any">\Downloads\;\Desktop\;\Documents\</TargetFilename>
+          <TargetFilename condition="contains any">\Downloads\;\Desktop\;\Documents\;\Users\Public\</TargetFilename>
           <TargetFilename condition="end with">.js</TargetFilename>
         </Rule>
-        <Rule name="HTML application in user working folders" groupRelation="and">
+        <Rule name="User script or shortcut hta" groupRelation="and">
           <TargetFilename condition="contains">\Users\</TargetFilename>
-          <TargetFilename condition="contains any">\Downloads\;\Desktop\;\Documents\</TargetFilename>
+          <TargetFilename condition="contains any">\Downloads\;\Desktop\;\Documents\;\Users\Public\</TargetFilename>
           <TargetFilename condition="end with">.hta</TargetFilename>
         </Rule>
-        <Rule name="Shortcut in Downloads" groupRelation="and">
-          <TargetFilename condition="contains all">\Users\;\Downloads\</TargetFilename>
+        <Rule name="User script or shortcut lnk" groupRelation="and">
+          <TargetFilename condition="contains">\Users\</TargetFilename>
+          <TargetFilename condition="contains any">\Downloads\;\Desktop\;\Documents\;\Users\Public\</TargetFilename>
           <TargetFilename condition="end with">.lnk</TargetFilename>
         </Rule>
-        <TargetFilename condition="contains">\Microsoft\Windows\Start Menu\Programs\Startup\</TargetFilename>
+        <Rule name="User script or shortcut wsf" groupRelation="and">
+          <TargetFilename condition="contains">\Users\</TargetFilename>
+          <TargetFilename condition="contains any">\Downloads\;\Desktop\;\Documents\;\Users\Public\</TargetFilename>
+          <TargetFilename condition="end with">.wsf</TargetFilename>
+        </Rule>
+        <Rule name="User script or shortcut jse" groupRelation="and">
+          <TargetFilename condition="contains">\Users\</TargetFilename>
+          <TargetFilename condition="contains any">\Downloads\;\Desktop\;\Documents\;\Users\Public\</TargetFilename>
+          <TargetFilename condition="end with">.jse</TargetFilename>
+        </Rule>
+        <Rule name="Script or shortcut in writable directory ps1" groupRelation="and">
+          <TargetFilename condition="contains any">\AppData\Local\Temp\;\AppData\Roaming\;\ProgramData\</TargetFilename>
+          <TargetFilename condition="end with">.ps1</TargetFilename>
+        </Rule>
+        <Rule name="Script or shortcut in writable directory bat" groupRelation="and">
+          <TargetFilename condition="contains any">\AppData\Local\Temp\;\AppData\Roaming\;\ProgramData\</TargetFilename>
+          <TargetFilename condition="end with">.bat</TargetFilename>
+        </Rule>
+        <Rule name="Script or shortcut in writable directory cmd" groupRelation="and">
+          <TargetFilename condition="contains any">\AppData\Local\Temp\;\AppData\Roaming\;\ProgramData\</TargetFilename>
+          <TargetFilename condition="end with">.cmd</TargetFilename>
+        </Rule>
+        <Rule name="Script or shortcut in writable directory vbs" groupRelation="and">
+          <TargetFilename condition="contains any">\AppData\Local\Temp\;\AppData\Roaming\;\ProgramData\</TargetFilename>
+          <TargetFilename condition="end with">.vbs</TargetFilename>
+        </Rule>
+        <Rule name="Script or shortcut in writable directory js" groupRelation="and">
+          <TargetFilename condition="contains any">\AppData\Local\Temp\;\AppData\Roaming\;\ProgramData\</TargetFilename>
+          <TargetFilename condition="end with">.js</TargetFilename>
+        </Rule>
+        <Rule name="Script or shortcut in writable directory hta" groupRelation="and">
+          <TargetFilename condition="contains any">\AppData\Local\Temp\;\AppData\Roaming\;\ProgramData\</TargetFilename>
+          <TargetFilename condition="end with">.hta</TargetFilename>
+        </Rule>
+        <Rule name="Script or shortcut in writable directory lnk" groupRelation="and">
+          <TargetFilename condition="contains any">\AppData\Local\Temp\;\AppData\Roaming\;\ProgramData\</TargetFilename>
+          <TargetFilename condition="end with">.lnk</TargetFilename>
+        </Rule>
+        <Rule name="Script or shortcut in writable directory wsf" groupRelation="and">
+          <TargetFilename condition="contains any">\AppData\Local\Temp\;\AppData\Roaming\;\ProgramData\</TargetFilename>
+          <TargetFilename condition="end with">.wsf</TargetFilename>
+        </Rule>
+        <Rule name="Script or shortcut in writable directory jse" groupRelation="and">
+          <TargetFilename condition="contains any">\AppData\Local\Temp\;\AppData\Roaming\;\ProgramData\</TargetFilename>
+          <TargetFilename condition="end with">.jse</TargetFilename>
+        </Rule>
       </FileCreate>
     </RuleGroup>
     <!-- RegistryEvent obejmuje też ID 14, jeżeli zmiana nazwy spełnia filtr. -->
-    <RuleGroup name="Registry autorun" groupRelation="or">
+    <RuleGroup name="Registry persistence and Defender" groupRelation="or">
       <RegistryEvent onmatch="include">
         <TargetObject condition="contains any">\CurrentVersion\Run\;\CurrentVersion\RunOnce\;\CurrentVersion\RunOnceEx\;\Policies\Explorer\Run\</TargetObject>
         <TargetObject condition="end with">\CurrentVersion\Run</TargetObject>
@@ -101,7 +211,40 @@
         <TargetObject condition="end with">\Winlogon\Userinit</TargetObject>
         <TargetObject condition="end with">\User Shell Folders\Startup</TargetObject>
         <TargetObject condition="end with">\User Shell Folders\Common Startup</TargetObject>
+        <TargetObject condition="is">HKLM\SOFTWARE\Microsoft\Windows Defender\Exclusions</TargetObject>
+        <TargetObject condition="begin with">HKLM\SOFTWARE\Microsoft\Windows Defender\Exclusions\</TargetObject>
+        <TargetObject condition="is">HKLM\SOFTWARE\Policies\Microsoft\Windows Defender</TargetObject>
+        <TargetObject condition="begin with">HKLM\SOFTWARE\Policies\Microsoft\Windows Defender\</TargetObject>
+        <Rule name="Service ImagePath" groupRelation="and">
+          <TargetObject condition="begin with">HKLM\System\CurrentControlSet\Services\</TargetObject>
+          <TargetObject condition="end with">\ImagePath</TargetObject>
+        </Rule>
+        <Rule name="IFEO debugger" groupRelation="and">
+          <TargetObject condition="contains">\Image File Execution Options\</TargetObject>
+          <TargetObject condition="end with">\Debugger</TargetObject>
+        </Rule>
       </RegistryEvent>
+    </RuleGroup>
+    <!-- ID 15. Tylko Mark of the Web dla typów plików przydatnych w dochodzeniu. -->
+    <RuleGroup name="Mark of the Web on selected files" groupRelation="or">
+      <FileCreateStreamHash onmatch="include">
+        <TargetFilename condition="end with">.exe:Zone.Identifier</TargetFilename>
+        <TargetFilename condition="end with">.msi:Zone.Identifier</TargetFilename>
+        <TargetFilename condition="end with">.ps1:Zone.Identifier</TargetFilename>
+        <TargetFilename condition="end with">.vbs:Zone.Identifier</TargetFilename>
+        <TargetFilename condition="end with">.js:Zone.Identifier</TargetFilename>
+        <TargetFilename condition="end with">.hta:Zone.Identifier</TargetFilename>
+        <TargetFilename condition="end with">.lnk:Zone.Identifier</TargetFilename>
+        <TargetFilename condition="end with">.wsf:Zone.Identifier</TargetFilename>
+        <TargetFilename condition="end with">.jse:Zone.Identifier</TargetFilename>
+        <TargetFilename condition="end with">.iso:Zone.Identifier</TargetFilename>
+        <TargetFilename condition="end with">.img:Zone.Identifier</TargetFilename>
+        <TargetFilename condition="end with">.vhd:Zone.Identifier</TargetFilename>
+        <TargetFilename condition="end with">.vhdx:Zone.Identifier</TargetFilename>
+        <TargetFilename condition="end with">.chm:Zone.Identifier</TargetFilename>
+        <TargetFilename condition="end with">.scr:Zone.Identifier</TargetFilename>
+        <TargetFilename condition="end with">.zip:Zone.Identifier</TargetFilename>
+      </FileCreateStreamHash>
     </RuleGroup>
     <!-- ID 19–21 i 25. Zdarzenia subskrypcji WMI i zmian obrazu procesu. -->
     <RuleGroup name="WMI subscriptions" groupRelation="or">
@@ -110,14 +253,21 @@
     <RuleGroup name="Process image tampering" groupRelation="or">
       <ProcessTampering onmatch="exclude" />
     </RuleGroup>
-    <!-- ID 22. Zbieraj DNS dla tych samych narzędzi co w ID 3. -->
+    <!-- ID 22. Ten sam zakres procesów co w ID 3, z wykluczeniem odwrotnego DNS. -->
     <RuleGroup name="Workstation DNS" groupRelation="or">
       <DnsQuery onmatch="include">
         <Image condition="end with">\powershell.exe</Image>
         <Image condition="end with">\pwsh.exe</Image>
+        <Image condition="end with">\cmd.exe</Image>
         <Image condition="end with">\mshta.exe</Image>
         <Image condition="end with">\certutil.exe</Image>
         <Image condition="end with">\bitsadmin.exe</Image>
+        <Image condition="end with">\curl.exe</Image>
+        <Image condition="end with">\wscript.exe</Image>
+        <Image condition="end with">\cscript.exe</Image>
+        <Image condition="end with">\rundll32.exe</Image>
+        <Image condition="end with">\regsvr32.exe</Image>
+        <Image condition="contains any">\Users\Public\;\Downloads\</Image>
       </DnsQuery>
       <DnsQuery onmatch="exclude">
         <QueryName condition="end with">.arpa</QueryName>
