@@ -139,7 +139,7 @@ Cykl zmian to **Draft → Test → Custom → Security Analytics Detector**. Dop
    ```
 
 4. Przy aktualizacji tego wdrożenia zastąp dotychczasowe definicje **Znaleziska high i critical** oraz **Powtarzające się błędy logowania** plikami odpowiednio `high-findings.json` i `auth-failures-per-source.json`. Użyj `PUT /_plugins/_alerting/monitors/<ID>` z przygotowanym JSON. Pozostałe istniejące monitory aktualizuj również po ID, a do utworzenia nowego monitora `new-critical-finding.json` użyj `POST`. Przed włączeniem nowego monitora krytycznego sprawdź, czy stary monitor raportuje już wyłącznie poziom `high`.
-5. W **Explore → Alerting → Monitors** otwórz monitory `example-client | …` i sprawdź indeksy, filtr `client-example-client`, akcję i odbiorcę. Po akceptacji włącz harmonogram przez edycję i **Enable monitor → Update**. Zachowaj typy **Per query**, **Per bucket** lub **Per document** wskazane w szablonach.
+5. W **Explore → Alerting → Monitors** otwórz monitory `example-client | …` i sprawdź indeksy oraz filtr `client-example-client`. Jeśli monitor ma wysyłać powiadomienia, sprawdź też akcję i odbiorcę. Po akceptacji włącz harmonogram przez edycję i **Enable monitor → Update**. Zachowaj typy **Per query**, **Per bucket** lub **Per document** wskazane w szablonach.
 
 | Monitor | Kiedy reaguje |
 | --- | --- |
@@ -147,6 +147,10 @@ Cykl zmian to **Draft → Test → Custom → Security Analytics Detector**. Dop
 | Nowe znalezisko critical bez sprawy | Co minutę ocenia nowe lub zaktualizowane dokumenty z jawnie wskazanych strumieni. Warunek `NOT _exists_:wazuh.case.status` wyłącza alert dla dokumentu po otwarciu lub edycji sprawy. Po usunięciu sprawy znalezisko może się ponownie dopasować. |
 | Masowe FIM i błędy logowania | W ciągu 10 minut ten sam agent ma ok. 25 lub więcej różnych zmienionych ścieżek i co najmniej 5 błędów logowania. Licznik unikalnych ścieżek jest przybliżony. |
 | Powtarzające się błędy logowania z jednego IP | Co najmniej 8 znalezisk `msp.auth-failure` z jednego adresu IP w ciągu 10 minut, również na kilku laptopach tego samego klienta. Korelacja FIM nadal uwzględnia błędy bez `source.ip`. |
+| Stan ochrony Microsoft Defender | Każde zdarzenie Defendera `5001` (wyłączenie ochrony w czasie rzeczywistym), `5008` (awaria silnika) lub `5013` (zablokowana zmiana ustawień). |
+| Czyszczenie dziennika i zmiana audytu Windows | Każde zdarzenie Security `1102` (wyczyszczenie dziennika) lub `4719` (zmiana polityki audytu). |
+
+Dwa monitory Windows czytają znormalizowane zdarzenia z `wazuh-events-v5-system-activity` i działają w trybie **Per document**. Szablony mają pustą listę akcji. Po włączeniu alerty pojawią się w **Explore → Alerting → Alerts**. Aby uruchomić pozostałe monitory bez wysyłki, ustaw `actions: []` dla każdego wyzwalacza przed importem lub usuń akcje z istniejących monitorów przed włączeniem. Testuj zdarzenia Windows na syntetycznych rekordach zamiast wyłączać ochronę lub czyścić dzienniki na stacji.
 
 Na istniejącym Indexerze sprawdź w **Dev Tools** poleceniem `GET .opendistro-alerting-alerts/_mapping/field/agg_alert_content.bucket.key*`, czy inne monitory nie utrwaliły klucza kubełka jako `text`. Zachowaj wyłącznie grupowanie `composite` i rozmiar strony co najmniej `1000`. Jeżeli klucz ma typ `text`, wstrzymaj aktywację monitorów kubełkowych i uzgodnij migrację indeksu Alerting z administratorem. [Konwencja monitorów Wazuh 5.0](https://github.com/adampielak/wazuh5-homelab-ruleset/blob/77c21ea7329b5aead020866a389606978a1ad194/README.md#monitors)
 

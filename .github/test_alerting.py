@@ -55,6 +55,7 @@ def create_index(port, index):
                 "rule": {"properties": {"tags": KEYWORD, "level": KEYWORD}},
                 "case": {"properties": {"status": KEYWORD}},
             }},
+            "event": {"properties": {"dataset": KEYWORD, "code": KEYWORD}},
             "file": {"properties": {"path": KEYWORD}},
             "source": {"properties": {"ip": {"type": "ip"}}},
         }},
@@ -136,6 +137,42 @@ def check_document_monitor(port):
     print(f"{template}: passed tenant, severity and case-update checks.")
 
 
+def check_windows_event_monitors(port):
+    index = f"{INDEX}-windows-events"
+    create_index(port, index)
+    cases = (
+        ("defender-protection.json", "defender", ("5001", "5008", "5013"), "1116"),
+        ("windows-audit-changes.json", "security", ("1102", "4719"), "4625"),
+    )
+    endpoint = "/_plugins/_alerting/monitors"
+    monitor_ids = {}
+    for template, _, _, _ in cases:
+        raw = (MONITORS / template).read_text(encoding="utf-8")
+        monitor = json.loads(raw.replace("{{CLIENT_ID}}", "ci"))
+        monitor["inputs"][0]["doc_level_input"]["indices"] = [index]
+        monitor_ids[template] = api(port, "POST", endpoint, monitor)["_id"]
+
+    def add_event(doc_id, dataset, code, group="client-ci"):
+        body = sample("agent-windows", "msp.test", group=group, event={"dataset": dataset, "code": code})
+        api(port, "PUT", f"/{index}/_doc/{doc_id}?refresh=true", body)
+
+    for template, dataset, selected, benign in cases:
+        expected = {f"{dataset}-{code}" for code in selected}
+        for code in selected:
+            add_event(f"{dataset}-{code}", dataset, code)
+        add_event(f"{dataset}-benign", dataset, benign)
+        add_event(f"{dataset}-other-client", dataset, selected[0], group="client-other")
+        add_event(f"{dataset}-other-dataset", "system", selected[0])
+        monitor_id = monitor_ids[template]
+        response = api(port, "POST", f"{endpoint}/{monitor_id}/_execute?dryrun=true")
+        trigger, = response["trigger_results"].values()
+        error = response.get("error") or response["input_results"].get("error") or trigger.get("error")
+        matched = {identifier.split("|", 1)[0] for identifier in trigger["triggeredDocs"]}
+        if error or matched != expected:
+            raise RuntimeError(f"{template}: expected {expected}, got {matched}, error={error}")
+        print(f"{template}: passed event ID, dataset and client checks.")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--port", type=int, default=9200)
@@ -157,6 +194,7 @@ def main():
             )
         print(f"{template}: passed tenant, threshold and time-window checks.")
     check_document_monitor(port)
+    check_windows_event_monitors(port)
 
 
 if __name__ == "__main__":
