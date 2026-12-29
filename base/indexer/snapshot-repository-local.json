@@ -1,7 +1,0 @@
-{
-  "type": "fs",
-  "settings": {
-    "location": "/var/lib/wazuh-indexer/backup/pilot-local",
-    "compress": true
-  }
-}
