@@ -1,0 +1,58 @@
+{
+  "policy": {
+    "description": "MSP events: roll over at 7 days or a size limit; delete backing indices 30d after creation.",
+    "default_state": "hot",
+    "states": [
+      {
+        "name": "hot",
+        "actions": [
+          {
+            "retry": {
+              "count": 3,
+              "backoff": "exponential",
+              "delay": "1m"
+            },
+            "rollover": {
+              "min_doc_count": 200000000,
+              "min_primary_shard_size": "20gb",
+              "copy_alias": false,
+              "min_index_age": "7d",
+              "prevent_empty_rollover": true
+            }
+          }
+        ],
+        "transitions": [
+          {
+            "state_name": "delete",
+            "conditions": {
+              "min_index_age": "30d"
+            }
+          }
+        ]
+      },
+      {
+        "name": "delete",
+        "actions": [
+          {
+            "retry": {
+              "count": 3,
+              "backoff": "exponential",
+              "delay": "1m"
+            },
+            "delete": {}
+          }
+        ],
+        "transitions": []
+      }
+    ],
+    "ism_template": [
+      {
+        "index_patterns": [
+          ".ds-wazuh-events-v5-*",
+          "wazuh-events-v5*"
+        ],
+        "priority": 1
+      }
+    ]
+  }
+}
