@@ -1,0 +1,29 @@
+{
+  "settings": {
+    "number_of_shards": 1,
+    "number_of_replicas": 0
+  },
+  "mappings": {
+    "dynamic": "strict",
+    "properties": {
+      "wazuh": {
+        "properties": {
+          "agent": {
+            "properties": {
+              "id": { "type": "keyword" },
+              "name": { "type": "keyword" },
+              "groups": { "type": "keyword" }
+            }
+          }
+        }
+      },
+      "last_scan": { "type": "date" },
+      "pending_count": { "type": "integer" },
+      "update_status": { "type": "keyword" },
+      "restart_status": { "type": "keyword" },
+      "scan_detail": { "type": "keyword" },
+      "kb_ids": { "type": "keyword" },
+      "update_titles": { "type": "keyword" }
+    }
+  }
+}
