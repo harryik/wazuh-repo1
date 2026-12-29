@@ -1,0 +1,19 @@
+{
+  "cluster_permissions": ["indices:data/write/bulk"],
+  "index_permissions": [
+    {
+      "index_patterns": [
+        "wazuh-events-v5-system-activity",
+        ".ds-wazuh-events-v5-system-activity-*",
+        "wazuh-states-inventory-system",
+        "wazuh-states-inventory-system-*"
+      ],
+      "allowed_actions": ["read"]
+    },
+    {
+      "index_patterns": ["msp-windows-update-state"],
+      "allowed_actions": ["indices:data/write/index*", "indices:data/write/bulk*"]
+    }
+  ],
+  "tenant_permissions": []
+}

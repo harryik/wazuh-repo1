@@ -1,0 +1,19 @@
+[Unit]
+Description=Publish Windows Update state to Wazuh inventory
+After=wazuh-indexer.service
+Wants=wazuh-indexer.service
+
+[Service]
+Type=oneshot
+DynamicUser=yes
+EnvironmentFile=/etc/wazuh-windows-update/projector.env
+LoadCredential=indexer.json:/etc/wazuh-windows-update/indexer.json
+ExecStart=/usr/local/libexec/wazuh-windows-update-state
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+IPAddressDeny=any
+IPAddressAllow=localhost
+TimeoutStartSec=90
