@@ -173,7 +173,7 @@ def validate_rules(schema, fields):
                         require(field.split("|")[0] in fields, path, f"non-indexed or unknown WCS event field: {field}")
 
 
-def validate_monitor(path, fields):
+def validate_monitor(path, finding_fields, event_fields):
     monitor = json.loads(path.read_text(encoding="utf-8"))
     require(monitor.get("enabled") is False, path, "monitors must import disabled")
     require(monitor.get("type") == "monitor" and monitor.get("triggers"), path, "expected a monitor")
@@ -185,40 +185,50 @@ def validate_monitor(path, fields):
     require(kind, path, "unknown monitor type")
     require(len(monitor.get("inputs", [])) == 1, path, "expected one monitor input")
     monitor_input = monitor["inputs"][0]
+    event_monitor = False
     if kind == "document_level_trigger":
         require(set(monitor_input) == {"doc_level_input"}, path, "expected a document-level input")
-        query_names = validate_document_input(path, monitor_input["doc_level_input"], fields)
+        doc_input = monitor_input["doc_level_input"]
+        indices = doc_input.get("indices", [])
+        event_monitor = bool(indices) and all(index.startswith("wazuh-events-v5-") for index in indices)
+        query_names = validate_document_input(
+            path, doc_input, event_fields if event_monitor else finding_fields,
+            "events" if event_monitor else "findings",
+        )
     else:
         require(set(monitor_input) == {"search"}, path, "expected a search input")
-        query = validate_search_input(path, monitor_input["search"], fields)
+        query = validate_search_input(path, monitor_input["search"], finding_fields)
     for trigger in monitor["triggers"]:
         require(set(trigger) == {kind}, path, "trigger type must match monitor type")
         spec = trigger[kind]
         require(spec["severity"] in {"1", "2", "3", "4", "5"}, path, "invalid Alerting severity")
-        require(spec["actions"], path, "missing notification action")
+        require(isinstance(spec.get("actions"), list), path, "expected an actions list")
+        require(event_monitor or spec["actions"], path, "missing notification action")
         for action in spec["actions"]:
             require(action["destination_id"] == "{{CHANNEL_ID}}", path, "expected a channel placeholder")
         if kind == "bucket_level_trigger":
-            validate_composite(path, query, spec["condition"], fields)
+            validate_composite(path, query, spec["condition"], finding_fields)
         if kind == "document_level_trigger":
             source = spec["condition"]["script"]["source"]
             match = re.fullmatch(r"query\[name=([a-z0-9_-]+)\]", source)
             require(match and match[1] in query_names, path, "doc-level trigger must reference a named query")
 
 
-def validate_document_input(path, doc_input, fields):
+def validate_document_input(path, doc_input, fields, stream_family):
     indices = doc_input.get("indices", [])
-    require(indices and len(indices) == len(set(indices)), path, "expected distinct, explicit findings data streams")
+    require(indices and len(indices) == len(set(indices)), path, "expected distinct, explicit Wazuh 5 data streams")
     for index in indices:
-        require(re.fullmatch(r"wazuh-findings-v5-[a-z]+(?:-[a-z]+)*", index), path,
-                f"doc-level input requires an explicit Wazuh findings data stream: {index}")
+        require(re.fullmatch(rf"wazuh-{stream_family}-v5-[a-z]+(?:-[a-z]+)*", index), path,
+                f"doc-level input requires an explicit Wazuh {stream_family} data stream: {index}")
     names = set()
     for query in doc_input.get("queries", []):
         name, expression = query["name"], query["query"]
         require(name not in names, path, "duplicate doc-level query name")
         names.add(name)
         require('wazuh.agent.groups:"client-{{CLIENT_ID}}"' in expression, path, "missing doc-level tenant filter")
-        require(expression.endswith(" AND NOT _exists_:wazuh.case.status"), path, "missing doc-level case exclusion")
+        if stream_family == "findings":
+            require(expression.endswith(" AND NOT _exists_:wazuh.case.status"), path,
+                    "missing doc-level case exclusion")
         referenced = re.findall(r"(?<![\w.])([\w.]+):", expression)
         require(set(referenced) - {"_exists_"} <= fields, path, "unknown WCS field in doc-level query")
     require(names, path, "missing document-level query")
@@ -317,7 +327,7 @@ def main():
     finding_fields = indexed_fields("findings")
     validate_rules(schema, event_fields)
     for path in sorted(ROOT.glob("base/alerting/*.json")):
-        validate_monitor(path, finding_fields)
+        validate_monitor(path, finding_fields, event_fields)
     for path in sorted(ROOT.glob("**/dashboards/*.ndjson")):
         validate_dashboard(path)
     print("Wazuh assets: agent.conf, SigmaHQ schema, WCS fields, monitor wiring and dashboard references passed.")

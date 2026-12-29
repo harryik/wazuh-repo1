@@ -1,0 +1,46 @@
+{
+  "type": "monitor",
+  "name": "{{CLIENT_ID}} | Czyszczenie dziennika i zmiana audytu Windows",
+  "monitor_type": "doc_level_monitor",
+  "enabled": false,
+  "schedule": {
+    "period": {
+      "interval": 1,
+      "unit": "MINUTES"
+    }
+  },
+  "inputs": [
+    {
+      "doc_level_input": {
+        "description": "Wyczyszczenie dziennika Security lub zmiana systemowej polityki audytu.",
+        "indices": [
+          "wazuh-events-v5-system-activity"
+        ],
+        "queries": [
+          {
+            "id": "windows-audit-changes",
+            "name": "windows-audit-changes",
+            "query": "wazuh.agent.groups:\"client-{{CLIENT_ID}}\" AND event.dataset:\"security\" AND event.code:(\"1102\" OR \"4719\")",
+            "fields": [],
+            "tags": []
+          }
+        ]
+      }
+    }
+  ],
+  "triggers": [
+    {
+      "document_level_trigger": {
+        "name": "Czyszczenie dziennika i zmiana audytu Windows",
+        "severity": "2",
+        "condition": {
+          "script": {
+            "source": "query[name=windows-audit-changes]",
+            "lang": "painless"
+          }
+        },
+        "actions": []
+      }
+    }
+  ]
+}

@@ -1,0 +1,46 @@
+{
+  "type": "monitor",
+  "name": "{{CLIENT_ID}} | Stan ochrony Microsoft Defender",
+  "monitor_type": "doc_level_monitor",
+  "enabled": false,
+  "schedule": {
+    "period": {
+      "interval": 1,
+      "unit": "MINUTES"
+    }
+  },
+  "inputs": [
+    {
+      "doc_level_input": {
+        "description": "Wyłączenie ochrony w czasie rzeczywistym, błąd silnika lub zablokowana zmiana ustawień Defendera.",
+        "indices": [
+          "wazuh-events-v5-system-activity"
+        ],
+        "queries": [
+          {
+            "id": "defender-protection",
+            "name": "defender-protection",
+            "query": "wazuh.agent.groups:\"client-{{CLIENT_ID}}\" AND event.dataset:\"defender\" AND event.code:(\"5001\" OR \"5008\" OR \"5013\")",
+            "fields": [],
+            "tags": []
+          }
+        ]
+      }
+    }
+  ],
+  "triggers": [
+    {
+      "document_level_trigger": {
+        "name": "Stan ochrony Microsoft Defender",
+        "severity": "2",
+        "condition": {
+          "script": {
+            "source": "query[name=defender-protection]",
+            "lang": "painless"
+          }
+        },
+        "actions": []
+      }
+    }
+  ]
+}
