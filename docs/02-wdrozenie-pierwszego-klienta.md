@@ -105,6 +105,7 @@ Cykl zmian to **Draft → Test → Custom → Security Analytics Detector**. Dop
 3. W **Explore → Dashboards** otwórz **MSP — przegląd klienta**. Ustaw ostatnie 24 godziny. W polu **Grupa klienta** wybierz `client-example-client`. Równoważny filtr z paska Dashboardu to **Add filter → `wazuh.agent.groups` → is → `client-example-client` → Save**. Panel agentów pokazuje czas ostatniego zdarzenia. Pełny stan połączenia, także agentów bez zdarzeń, sprawdzisz przez **Agents management → Summary**. SCA wyświetla ostatni stan kontroli.
 4. Tabela **Znaleziska High / Critical** wyświetla wpisy z wybranego okresu. **Otwarte sprawy** pokazują statusy `active` i `acknowledged` niezależnie od okresu. Pole **Ostatnia zmiana przez** wskazuje użytkownika, który ostatnio zapisał sprawę.
 5. Panel **Stan źródeł danych** pokazuje ostatni kontakt agentów i ostatnie odebrane zdarzenia. W integracjach przypisz Sophosowi `event.dataset` z prefiksem `sophos`, a VPN z prefiksem `vpn`. Jeśli Sophos obsługuje logi VPN, użyj np. `sophos.vpn`, żeby zdarzenia były widoczne w obu wierszach. Brak wpisów oznacza brak odebranych danych dla wybranych filtrów.
+6. **Ostatnie nieudane logowania** pokazują konto docelowe, źródłowy adres IP i rodzaj logowania. **Windows Defender — wykrycia i działania** pokazuje wykrycie i działanie jako osobne zdarzenia. Zmiany konfiguracji Defendera są w osobnej tabeli na dole dashboardu. Oryginalny kod zdarzenia pozostaje dostępny po rozwinięciu wpisu.
 
 ## 5. Skonfiguruj monitory
 
