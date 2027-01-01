@@ -103,6 +103,8 @@ Cykl zmian to **Draft → Test → Custom → Security Analytics Detector**. Dop
 1. Pobierz plik [msp-client-overview.ndjson](../base/dashboards/msp-client-overview.ndjson).
 2. Wybierz **Menu → Dashboard management → Saved Objects → Import**. Wskaż plik i kliknij **Import**. Zaimportuj wszystkie powiązane obiekty razem w docelowej przestrzeni Dashboardu.
 3. W **Explore → Dashboards** otwórz **MSP — przegląd klienta**. Ustaw ostatnie 24 godziny. W polu **Grupa klienta** wybierz `client-example-client`. Równoważny filtr z paska Dashboardu to **Add filter → `wazuh.agent.groups` → is → `client-example-client` → Save**. Panel agentów pokazuje czas ostatniego zdarzenia. Pełny stan połączenia, także agentów bez zdarzeń, sprawdzisz przez **Agents management → Summary**. SCA wyświetla ostatni stan kontroli.
+4. Tabela **Znaleziska High / Critical** wyświetla wpisy z wybranego okresu. **Otwarte sprawy** pokazują statusy `active` i `acknowledged` niezależnie od okresu. Pole **Ostatnia zmiana przez** wskazuje użytkownika, który ostatnio zapisał sprawę.
+5. Panel **Stan źródeł danych** pokazuje ostatni kontakt agentów i ostatnie odebrane zdarzenia. W integracjach przypisz Sophosowi `event.dataset` z prefiksem `sophos`, a VPN z prefiksem `vpn`. Jeśli Sophos obsługuje logi VPN, użyj np. `sophos.vpn`, żeby zdarzenia były widoczne w obu wierszach. Brak wpisów oznacza brak odebranych danych dla wybranych filtrów.
 
 ## 5. Skonfiguruj monitory
 
