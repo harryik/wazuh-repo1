@@ -10,15 +10,11 @@ Po odbiorze lokalnego wdrożenia podłącz centralny Indexer przez **Cross-Clust
 Agenci ── 1517/TCP HTTPS ──► lokalny Manager ──► lokalny Indexer ──► Dashboard i Alerting
 ```
 
-1. [Wymagania i architektura](docs/01-wymagania-i-architektura.md) — przygotuj środowisko i dostęp.
-2. [Pierwszy laptop klienta](docs/02-wdrozenie-pierwszego-klienta.md) — grupy, token, MSI, dashboard i monitory.
-3. [Nowy klient](docs/03-dodawanie-nowego-klienta.md) — utwórz profil kolejnej firmy.
-4. [Suricata](docs/04-modul-suricata.md) — uruchom opcjonalny czujnik sieciowy.
-5. [Testy i troubleshooting](docs/05-testy-i-troubleshooting.md) — sprawdź każdy etap i znajdź przyczynę błędów.
-6. [Audyt Wazuh 5.0](docs/06-audyt-wazuh-5.md) — telemetria, źródła i wyniki walidacji pilota.
-7. [Cross-Cluster Search](docs/07-cross-cluster-search.md) — szablon połączenia, testy dostępu i wycofanie zmian.
-8. [Profile Windows](docs/08-profile-windows.md) — grupy, audyt Windows i odbiór każdego profilu.
-9. [Podpisane aktualizacje Sysmona](docs/09-aktualizacje-sysmona.md) — instalacja i dystrybucja przez grupy Wazuha.
+1. **Pilot** — [architektura i wymagania](docs/01-wymagania-i-architektura.md), [pierwsza stacja i monitory](docs/02-wdrozenie-pierwszego-klienta.md), [profile Windows](docs/08-profile-windows.md).
+2. **Odbiór** — [testy i rozwiązywanie problemów](docs/05-testy-i-troubleshooting.md), [wyniki audytu pilota](docs/06-audyt-wazuh-5.md).
+3. **Utrzymanie** — [retencja i odtwarzanie w Proxmox](docs/10-utrzymanie-indexera.md), [podpisane aktualizacje Sysmona](docs/09-aktualizacje-sysmona.md).
+4. **Moduły opcjonalne** — [inwentaryzacja i Windows Update](docs/11-inwentaryzacja-i-aktualizacje-windows.md), [Suricata](docs/04-modul-suricata.md).
+5. **Kolejna firma** — [Cross-Cluster Search](docs/07-cross-cluster-search.md), [wdrożenie klienta](docs/03-dodawanie-nowego-klienta.md).
 
 `base/` zawiera ustawienia wspólne, `clients/` karty wdrożeń, `modules/` dodatki, a `scripts/` wrapper oficjalnego instalatora Windows. GitHub Actions sprawdza poprawność plików i skanuje historię pod kątem sekretów. Akceptację konfiguracji, import i poprawne dopasowanie reguł sprawdza się na pilotażowej instalacji Wazuh 5.0.0.
 
@@ -34,4 +30,5 @@ Po zmianie reguły uruchom walidację z katalogu repozytorium.
 python3 -m venv .venv
 .venv/bin/python -m pip install PyYAML==6.0.5 jsonschema==4.26.0 pySigma==2.5.0
 .venv/bin/python .github/validate_assets.py
+.venv/bin/python -m unittest discover -s tests -p 'test_*.py'
 ```

@@ -1,6 +1,6 @@
 # 05. Testy i troubleshooting
 
-Wykonuj te testy na laptopie pilotażowym i w testowym kanale powiadomień. Użyj własnych plików testowych pozbawionych danych klientów. Zacznij od potwierdzenia połączenia, a dopiero potem sprawdzaj reguły i powiadomienia.
+Wykonuj te testy na laptopie pilotażowym. Jeśli pilot ma wysyłać powiadomienia, używaj kanału testowego. Użyj własnych plików testowych pozbawionych danych klientów. Zacznij od potwierdzenia połączenia, a dopiero potem sprawdzaj reguły i powiadomienia.
 
 ## Testy akceptacyjne
 
@@ -20,7 +20,7 @@ Wykonuj te testy na laptopie pilotażowym i w testowym kanale powiadomień. Uży
    ```
 
    W **Explore → Discover** sprawdź `event.dataset: "security"` i `event.code: "6416"`. W **Threat intelligence → Findings** lub w widoku `wazuh-findings-v5-*` poszukaj `wazuh.rule.tags: "msp.usb"`. Subskrypcja `Security` w `windows-base` przepuszcza rekordy 6416 z klasy `DiskDrive`, więc obejmuje też inne dyski z tej klasy. Podłącz klawiaturę USB jako próbę ujemną. Filtr działa na laptopie, przed normalizacją. Wklejenie surowego rekordu do **Log test** omija filtr subskrypcji.
-3. **Zmiana dokumentu.** Zaczekaj na pierwszy skan FIM. Uruchom próbę w sesji testowego użytkownika. Utwórz plik w rzeczywistym folderze Dokumenty, zaczekaj na zdarzenie utworzenia i dopisz tekst. Po modyfikacji lub usunięciu pliku szukaj znaleziska `informational` z tagiem `msp.sensitive-fim`. Samo znalezisko nie powinno uruchomić monitora `high`. Dodaj osobny plik z rozszerzeniem `.locked`, aby potwierdzić regułę `high` i dostarczenie powiadomienia. To zwykły tekst z inną końcówką nazwy. Powtórz próbę zwykłej edycji na Pulpicie z użyciem `DesktopDirectory`.
+3. **Zmiana dokumentu.** Zaczekaj na pierwszy skan FIM. Uruchom próbę w sesji testowego użytkownika. Utwórz plik w rzeczywistym folderze Dokumenty, zaczekaj na zdarzenie utworzenia i dopisz tekst. Po modyfikacji lub usunięciu pliku szukaj znaleziska `informational` z tagiem `msp.sensitive-fim`. Samo znalezisko nie powinno uruchomić monitora `high`. Dodaj osobny plik z rozszerzeniem `.locked`, aby potwierdzić regułę `high` i alert w **Explore → Alerting → Alerts**. To zwykły tekst z inną końcówką nazwy. Powtórz próbę zwykłej edycji na Pulpicie z użyciem `DesktopDirectory`.
 
    ```powershell
    $documents = [Environment]::GetFolderPath([Environment+SpecialFolder]::MyDocuments)
@@ -128,4 +128,4 @@ Domyślne ustawienia Managera wystarczają do małych wdrożeń. Jeżeli pomiary
 - [ ] Na fizycznym laptopie Windows uruchom `deploy-wazuh-windows.ps1`. Potwierdź status **Active**, obie grupy i pierwsze zdarzenia w Wazuh. [Instalacja laptopa](02-wdrozenie-pierwszego-klienta.md#2-przygotuj-token-i-laptop)
 - [ ] Porównaj obciążenie i liczbę zdarzeń przed aktualizacją i po niej. Na stanowisku z Sysmonem potwierdź grupę `windows-sysmon` oraz pojedyncze źródło uruchomień procesów w Indexerze. [Pomiar pilotażu](06-audyt-wazuh-5.md#pilotaż-na-windows)
 - [ ] Zaimportuj `msp-client-overview.ndjson` do Dashboardu. W widoku **MSP — przegląd klienta** wybierz `client-example-client` i potwierdź, że widzisz dane tylko tej grupy. [Import dashboardu](02-wdrozenie-pierwszego-klienta.md#4-zaimportuj-dashboard)
-- [ ] Wywołaj testowe znalezisko, np. przez utworzenie pliku `.locked` w pilotażowym folderze FIM. Potwierdź dostarczenie powiadomienia z monitora klienta na docelowy Email, Teams albo Slack. [Testy akceptacyjne](#testy-akceptacyjne)
+- [ ] Wywołaj testowe znalezisko, np. przez utworzenie pliku `.locked` w pilotażowym folderze FIM. Potwierdź wpis w **Explore → Alerting → Alerts**. Jeśli klient używa wysyłki, potwierdź dostarczenie na jego kanał. [Testy akceptacyjne](#testy-akceptacyjne)
