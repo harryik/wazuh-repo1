@@ -147,6 +147,9 @@ Cykl zmian to **Draft → Test → Custom → Security Analytics Detector**. Dop
 | Nowe znalezisko critical bez sprawy | Co minutę ocenia nowe lub zaktualizowane dokumenty z jawnie wskazanych strumieni. Warunek `NOT _exists_:wazuh.case.status` wyłącza alert dla dokumentu po otwarciu lub edycji sprawy. Po usunięciu sprawy znalezisko może się ponownie dopasować. |
 | Masowe FIM i błędy logowania | W ciągu 10 minut ten sam agent ma ok. 25 lub więcej różnych zmienionych ścieżek i co najmniej 5 błędów logowania. Licznik unikalnych ścieżek jest przybliżony. |
 | Powtarzające się błędy logowania z jednego IP | Co najmniej 8 znalezisk `msp.auth-failure` z jednego adresu IP w ciągu 10 minut, również na kilku laptopach tego samego klienta. Korelacja FIM nadal uwzględnia błędy bez `source.ip`. |
+| Brak kontaktu z agentem przez 14 dni | Co 15 minut sprawdza metryki agentów klienta z ostatniej godziny. Tworzy jeden alert na agenta, którego ostatni kontakt z Managerem był co najmniej 14 dni temu. Agent bez zapisanego kontaktu pozostaje poza zakresem. Alert jest widoczny w Wazuh bez konfiguracji kanału powiadomień. |
+
+Przy aktualizacji istniejącej instalacji podstaw `CLIENT_ID` w `base/alerting/agent-offline-14d.json`. Jeśli monitor już istnieje, zaktualizuj go po ID. Po imporcie włącz harmonogram. Aby dodać panel **Urządzenia bez kontaktu od co najmniej 14 dni**, zaimportuj aktualny `msp-client-overview.ndjson`. Wybór grupy klienta zawęża listę. Panel pokazuje bieżący stan niezależnie od zakresu czasu dashboardu.
 | Stan ochrony Microsoft Defender | Każde zdarzenie Defendera `5001` (wyłączenie ochrony w czasie rzeczywistym), `5008` (awaria silnika) lub `5013` (zablokowana zmiana ustawień). |
 | Czyszczenie dziennika i zmiana audytu Windows | Każde zdarzenie Security `1102` (wyczyszczenie dziennika) lub `4719` (zmiana polityki audytu). |
 

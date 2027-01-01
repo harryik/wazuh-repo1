@@ -185,6 +185,11 @@ def validate_monitor(path, finding_fields, event_fields):
     require(kind, path, "unknown monitor type")
     require(len(monitor.get("inputs", [])) == 1, path, "expected one monitor input")
     monitor_input = monitor["inputs"][0]
+    agent_metrics = monitor_input.get("search", {}).get("indices") == ["wazuh-metrics-agents"]
+    search_fields = finding_fields
+    if agent_metrics:
+        require(kind == "bucket_level_trigger", path, "agent metrics require a bucket-level monitor")
+        search_fields = {"wazuh.agent.groups", "wazuh.agent.id", "wazuh.agent.last_seen"}
     event_monitor = False
     if kind == "document_level_trigger":
         require(set(monitor_input) == {"doc_level_input"}, path, "expected a document-level input")
@@ -197,17 +202,20 @@ def validate_monitor(path, finding_fields, event_fields):
         )
     else:
         require(set(monitor_input) == {"search"}, path, "expected a search input")
-        query = validate_search_input(path, monitor_input["search"], finding_fields)
+        query = validate_search_input(path, monitor_input["search"], search_fields)
     for trigger in monitor["triggers"]:
         require(set(trigger) == {kind}, path, "trigger type must match monitor type")
         spec = trigger[kind]
         require(spec["severity"] in {"1", "2", "3", "4", "5"}, path, "invalid Alerting severity")
         require(isinstance(spec.get("actions"), list), path, "expected an actions list")
-        require(event_monitor or spec["actions"], path, "missing notification action")
+        if agent_metrics:
+            require(not spec["actions"], path, "agent metrics alert must remain local")
+        else:
+            require(event_monitor or spec["actions"], path, "missing notification action")
         for action in spec["actions"]:
             require(action["destination_id"] == "{{CHANNEL_ID}}", path, "expected a channel placeholder")
         if kind == "bucket_level_trigger":
-            validate_composite(path, query, spec["condition"], finding_fields)
+            validate_composite(path, query, spec["condition"], search_fields)
         if kind == "document_level_trigger":
             source = spec["condition"]["script"]["source"]
             match = re.fullmatch(r"query\[name=([a-z0-9_-]+)\]", source)
@@ -236,7 +244,8 @@ def validate_document_input(path, doc_input, fields, stream_family):
 
 
 def validate_search_input(path, search, fields):
-    require(search["indices"] == ["wazuh-findings-v5-*"], path, "expected a Wazuh 5 findings index")
+    require(search["indices"] in (["wazuh-findings-v5-*"], ["wazuh-metrics-agents"]), path,
+            "expected a Wazuh 5 findings or agent metrics stream")
     query = search["query"]
     filters = query["query"]["bool"]["filter"]
     require({"term": {"wazuh.agent.groups": "client-{{CLIENT_ID}}"}} in filters, path, "missing tenant filter")

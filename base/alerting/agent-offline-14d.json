@@ -1,0 +1,117 @@
+{
+  "type": "monitor",
+  "name": "{{CLIENT_ID}} | Brak kontaktu z agentem przez 14 dni",
+  "monitor_type": "bucket_level_monitor",
+  "enabled": false,
+  "schedule": {
+    "period": {
+      "interval": 15,
+      "unit": "MINUTES"
+    }
+  },
+  "inputs": [
+    {
+      "search": {
+        "indices": [
+          "wazuh-metrics-agents"
+        ],
+        "query": {
+          "size": 0,
+          "query": {
+            "bool": {
+              "filter": [
+                {
+                  "term": {
+                    "wazuh.agent.groups": "client-{{CLIENT_ID}}"
+                  }
+                },
+                {
+                  "exists": {
+                    "field": "wazuh.agent.last_seen"
+                  }
+                },
+                {
+                  "range": {
+                    "@timestamp": {
+                      "gte": "{{period_end}}||-60m",
+                      "lte": "{{period_end}}",
+                      "format": "epoch_millis"
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          "aggregations": {
+            "agents": {
+              "composite": {
+                "size": 1000,
+                "sources": [
+                  {
+                    "agent_id": {
+                      "terms": {
+                        "field": "wazuh.agent.id"
+                      }
+                    }
+                  }
+                ]
+              },
+              "aggs": {
+                "stale_contacts": {
+                  "filter": {
+                    "range": {
+                      "wazuh.agent.last_seen": {
+                        "lte": "{{period_end}}||-14d",
+                        "format": "epoch_millis"
+                      }
+                    }
+                  }
+                },
+                "recent_contacts": {
+                  "filter": {
+                    "range": {
+                      "wazuh.agent.last_seen": {
+                        "gt": "{{period_end}}||-14d",
+                        "format": "epoch_millis"
+                      }
+                    }
+                  }
+                },
+                "over": {
+                  "bucket_selector": {
+                    "buckets_path": {
+                      "stale": "stale_contacts>_count",
+                      "recent": "recent_contacts>_count"
+                    },
+                    "script": "params.stale > 0 && params.recent == 0"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  ],
+  "triggers": [
+    {
+      "bucket_level_trigger": {
+        "name": "Agent bez kontaktu przez co najmniej 14 dni",
+        "severity": "3",
+        "condition": {
+          "buckets_path": {
+            "stale": "stale_contacts>_count",
+            "recent": "recent_contacts>_count"
+          },
+          "parent_bucket_path": "agents",
+          "script": {
+            "source": "params.stale > 0 && params.recent == 0",
+            "lang": "painless"
+          },
+          "gap_policy": "skip"
+        },
+        "actions": []
+      }
+    }
+  ]
+}
