@@ -5,7 +5,8 @@ param(
     [Parameter(Mandatory)][ValidateSet('workstation','server')][string]$Role,
     [Parameter(Mandatory)][string]$PublisherCertificate,
     [Parameter(Mandatory)][ValidateRange(1,2147483647)][int]$InitialVersion,
-    [string]$SharedDirectory = 'C:\Program Files (x86)\ossec-agent\shared'
+    [string]$SharedDirectory = 'C:\Program Files (x86)\ossec-agent\shared',
+    [switch]$UseRemoteSignedForTask
 )
 $ErrorActionPreference = 'Stop'
 if (![Environment]::Is64BitProcess) { throw 'Use 64-bit Windows PowerShell.' }
@@ -31,7 +32,9 @@ if (![Diagnostics.EventLog]::SourceExists('MSP-Sysmon')) {
     New-EventLog -LogName Application -Source MSP-Sysmon
 }
 & $script -Initialize
-$action = New-ScheduledTaskAction -Execute "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe" -Argument ('-NoProfile -NonInteractive -File "{0}"' -f $script)
+$powerShellOptions = '-NoProfile -NonInteractive'
+if ($UseRemoteSignedForTask) { $powerShellOptions += ' -ExecutionPolicy RemoteSigned' }
+$action = New-ScheduledTaskAction -Execute "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe" -Argument ('{0} -File "{1}"' -f $powerShellOptions, $script)
 $trigger = New-ScheduledTaskTrigger -Once -At (Get-Date).AddMinutes(5) -RepetitionInterval (New-TimeSpan -Minutes 30)
 $settings = New-ScheduledTaskSettingsSet -StartWhenAvailable -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -MultipleInstances IgnoreNew
 Register-ScheduledTask -TaskName $task -User 'SYSTEM' -Action $action -Trigger $trigger -Settings $settings -Description 'Apply only locally pinned, signed Sysmon XML delivered by Wazuh.'

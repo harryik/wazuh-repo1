@@ -57,6 +57,10 @@ Get-WinEvent -FilterHashtable @{LogName='Application';ProviderName='MSP-Sysmon'}
 
 Dla serwera/DC użyj -Role server. Przy innej lokalizacji plików użyj -SharedDirectory. Instalator sprawdza dokładny numer pierwszego wydania, stosuje XML i rejestruje zadanie SYSTEM. Pliki w Program Files\MSP-Sysmon są przeznaczone dla SYSTEM i administratorów. Nie uruchamiaj instalatora ponownie przy zwykłej zmianie profilu.
 
+Na stacji pilota z domyślną polityką `Restricted` dodaj `-UseRemoteSignedForTask` do polecenia instalacji, jeśli zasady wdrożenia dopuszczają lokalne skrypty. Opcja ustawia `RemoteSigned` tylko dla procesu PowerShell uruchamianego przez zadanie. Instalator uruchom w sesji, której polityka pozwala wykonać oba skrypty. Na stacjach wymagających `AllSigned` pomiń tę opcję i użyj skryptów podpisanych zaufanym certyfikatem kodu. Polityka grupowa ma pierwszeństwo. W każdym wariancie instalator wymaga `publisher.cer` do weryfikacji podpisanych profili XML.
+
+Aby zaktualizować istniejącą instalację, wstrzymaj zadanie i poczekaj na zakończenie bieżącego przebiegu. Podmień `Update-SysmonProfile.ps1` w katalogu instalacji na plik z zaufanego wydania. Jeśli dla tej stacji dopuszczono `RemoteSigned`, w akcji zadania dodaj `-ExecutionPolicy RemoteSigned` przed argumentem `-File`. Zachowaj pliki stanu i włącz zadanie ponownie. Sprawdź jego ostatni wynik po ręcznym uruchomieniu.
+
 ## 5. Odbiór i wycofanie
 
 - Zdarzenie Application 9100 oznacza przyjęcie konfiguracji przez CLI i działającą usługę. Sprawdź również Sysmon 16, wynik Sysmon64.exe -c i właściwe zdarzenia w Discover. Błędy aktualizacji trafiają do Application jako 9101. Samo zbieranie logów nie wysyła powiadomień. Monitoruj też ostatni wynik zadania, bo awaria przed startem skryptu może nie utworzyć zdarzenia.
