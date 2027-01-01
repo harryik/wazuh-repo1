@@ -32,8 +32,9 @@ function Read-SignedProfile([string]$Path) {
 function Set-LocalProfile($Profile) {
     $xmlPath = Join-Path $PSScriptRoot 'candidate.xml'
     [IO.File]::WriteAllBytes($xmlPath, $Profile.Bytes)
-    & $exe -c $xmlPath *> $null
-    if ($LASTEXITCODE -ne 0 -or (Get-Service Sysmon64).Status -ne 'Running') {
+    # Sysmon can write informational messages to stderr even when it succeeds.
+    $process = Start-Process -FilePath $exe -ArgumentList ('-c "{0}"' -f $xmlPath) -NoNewWindow -Wait -PassThru
+    if ($process.ExitCode -ne 0 -or (Get-Service Sysmon64).Status -ne 'Running') {
         throw 'Sysmon rejected profile or service unavailable'
     }
 }
