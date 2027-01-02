@@ -27,6 +27,6 @@ Jeśli Wazuh działa w Proxmox, zweryfikuj, czy kopia całej maszyny lub kontene
 
 ## Sprawdzenie dashboardu i monitora
 
-Zaimportuj [MSP — przegląd klienta](../base/dashboards/msp-client-overview.ndjson), w razie aktualizacji nadpisując obiekty o tych samych identyfikatorach. Panel Windows Defender grupuje telemetrię według stacji, ścieżki i nazwy zagrożenia oraz rozróżnia wykrycie i kwarantannę.
+Zaimportuj [MSP — przegląd klienta](../base/dashboards/msp-client-overview.ndjson), w razie aktualizacji nadpisując obiekty o tych samych identyfikatorach. Panel Windows Defender pokazuje osobne wykrycia i działania według czasu, stacji, zagrożenia i ścieżki. Zmiany ustawień (`5007`) trafiają do oddzielnej tabeli z wartością poprzednią i nową. Szczegóły kodu, w tym brakujące pola, można sprawdzić w oryginalnym zdarzeniu.
 
 Monitor powtarzających się logowań testuj w trybie `dryrun` na tymczasowym indeksie z syntetycznymi znaleziskami. Siedem zgodnych wpisów w oknie 10 minut nie uruchamia progu. Ósmy wpis dla tego samego adresu IP i grupy powoduje pojawienie się jednego wyniku. Wpisy innej grupy, spoza okna, z innego adresu lub bez adresu nie uzupełniają tego progu. Test uruchamiaj bez akcji powiadomień.

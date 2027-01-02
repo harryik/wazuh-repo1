@@ -37,6 +37,7 @@ jobs:
         run: |
           yamllint --strict .github/workflows base/rules modules/suricata/rules
           python .github/validate_assets.py
+          python -m unittest discover -s tests -p 'test_*.py'
       - name: PowerShell
         shell: pwsh
         run: |

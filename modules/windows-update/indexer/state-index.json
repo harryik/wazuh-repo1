@@ -18,6 +18,7 @@
         }
       },
       "last_scan": { "type": "date" },
+      "projected_at": { "type": "date" },
       "pending_count": { "type": "integer" },
       "update_status": { "type": "keyword" },
       "restart_status": { "type": "keyword" },

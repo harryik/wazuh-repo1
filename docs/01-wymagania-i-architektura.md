@@ -5,7 +5,7 @@
 - Manager, Indexer, Dashboard i agent w wersji **5.0.0**. Dla pilota użyj świeżej, wspieranej maszyny Linux i aktualnego Windows 11 x64. W przypadku innej wersji Windows sprawdź tabelę wymagań producenta.
 - Przygotuj nazwę DNS Managera rozwiązywaną zarówno w biurze, jak i przez firmowy VPN, np. `siem.example.net`. Nazwa musi pojawić się na certyfikacie HTTPS listenera jako SAN (Subject Alternative Name, lista nazw, dla których certyfikat jest ważny).
 - Otwórz `1517/TCP` do Managera z sieci agentów, a `443/TCP` do Dashboardu dla operatorów. Połączenia do Indexera i porty usług klastra zostaw w sieci administracyjnej. Dla laptopów poza biurem używaj istniejącego firmowego VPN lub zatwierdzonego dostępu do listenera.
-- Przygotuj konto administracyjne Wazuh, Windows i Linux, zaufane certyfikaty oraz kanał testowy w poczcie, Slacku albo Teams. Przydziel zwykłym operatorom osobne konta po uruchomieniu.
+- Przygotuj konta administracyjne Wazuh, Windows i Linux oraz zaufane certyfikaty. Kanał testowy w poczcie, Slacku albo Teams jest potrzebny, jeśli pilot ma wysyłać powiadomienia. Przydziel zwykłym operatorom osobne konta po uruchomieniu.
 
 Na **nowym hoście pilotażowym** zainstaluj oficjalny wariant all-in-one. Dobierz rozmiar hosta według tabeli Quickstart. Zachowaj podane przez instalator dane dostępowe w firmowym sejfie i zabezpiecz archiwum instalacyjne, które również zawiera hasła. [Wazuh Quickstart](https://documentation.wazuh.com/current/quickstart.html)
 

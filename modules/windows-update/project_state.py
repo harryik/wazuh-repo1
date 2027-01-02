@@ -81,6 +81,7 @@ def read_report(raw):
 def make_record(agent, raw, now):
     state = {
         'wazuh': {'agent': agent},
+        'projected_at': now.isoformat(),
         'update_status': 'Brak aktualnych danych',
         'scan_detail': 'Brak raportu Windows Update',
         'restart_status': 'Brak danych',

@@ -2,13 +2,15 @@
 
 Dashboard **MSP — inwentaryzacja stacji** pokazuje bieżący spis systemu, sprzętu, aplikacji, zainstalowanych poprawek, usług, interfejsów oraz adresów IP. Filtr grupy klienta i stacji zawęża widok. Tabele stanu działają niezależnie od zakresu czasu zdarzeń.
 
-Panel **Stan aktualizacji Windows** korzysta z osobnego raportu Windows Update Agent. Pokazuje wynik ostatniego skanu, liczbę oferowanych i niezainstalowanych aktualizacji, dostępne numery KB oraz informację o wymaganym restarcie. Wynik zależy od źródła i polityki Windows Update urządzenia. Skan tylko wyszukuje aktualizacje. Brak raportu, błąd lub wynik starszy niż 36 godzin jest oznaczony jako **Brak aktualnych danych**. Pełny licznik nie zależy od limitu długości listy KB i tytułów w raporcie.
+Panel **Stan aktualizacji Windows** korzysta z osobnego raportu Windows Update Agent. Pokazuje czas skanu i przetworzenia w Wazuh, liczbę oferowanych i niezainstalowanych aktualizacji, dostępne numery KB oraz informację o wymaganym restarcie. Wynik zależy od źródła i polityki Windows Update urządzenia. Skan tylko wyszukuje aktualizacje. Brak raportu, błąd lub skan starszy niż 36 godzin daje stan **Brak aktualnych danych**. Jeśli usługa przetwarzania nie zaktualizowała rekordu od ponad 30 minut, urządzenie trafia do tabeli **Windows Update — brak aktualnych danych z usługi raportującej**. Pełny licznik nie zależy od limitu długości listy KB i tytułów w raporcie.
 
 ## Przygotowanie Indexera
 
 1. W Dev Tools wykonaj `PUT msp-windows-update-state` z treścią [state-index.json](../modules/windows-update/indexer/state-index.json). Indeks przechowuje jeden rekord na agenta, aktualizowany przez usługę poniżej. Szablon jest przeznaczony dla pilota z jednym węzłem Indexera.
 2. Utwórz rolę `msp_windows_update_reporter` przez `PUT _plugins/_security/api/roles/msp_windows_update_reporter` z treścią [reporter-role.json](../modules/windows-update/indexer/reporter-role.json). Utwórz dedykowane konto wewnętrzne `msp-windows-update` i przypisz mu tę rolę. Rola czyta wymagane indeksy Wazuh i może zapisywać rekordy w indeksie stanu aktualizacji.
 3. Na hoście Indexera utwórz `/etc/wazuh-windows-update/indexer.json` z polami `user` i `password`. Wpisz poświadczenia dedykowanego konta, ustaw właściciela `root:root` i tryb `0600`. Plik pozostaje na serwerze. Usługa systemd otrzymuje go przez `LoadCredential`.
+
+Przy aktualizacji istniejącej instalacji, przed podmianą skryptu usługi, dodaj pole przez `PUT msp-windows-update-state/_mapping` z treścią `{"properties":{"projected_at":{"type":"date"}}}`. Po uruchomieniu nowej wersji usługa uzupełni datę przetworzenia przy kolejnym zapisie każdego urządzenia z grupy.
 
 ## Włączenie zbierania danych
 

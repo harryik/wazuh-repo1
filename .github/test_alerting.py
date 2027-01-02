@@ -51,7 +51,7 @@ def create_index(port, index):
         "mappings": {"properties": {
             "@timestamp": {"type": "date_nanos"},
             "wazuh": {"properties": {
-                "agent": {"properties": {"id": KEYWORD, "groups": KEYWORD}},
+                "agent": {"properties": {"id": KEYWORD, "groups": KEYWORD, "last_seen": {"type": "date"}}},
                 "rule": {"properties": {"tags": KEYWORD, "level": KEYWORD}},
                 "case": {"properties": {"status": KEYWORD}},
             }},
@@ -83,10 +83,10 @@ def seed(port):
         raise RuntimeError("could not index the WCS test fixtures")
 
 
-def evaluate(port, template, end, client="ci"):
+def evaluate(port, template, end, client="ci", index=INDEX):
     raw = (MONITORS / template).read_text(encoding="utf-8")
     monitor = json.loads(raw.replace("{{CLIENT_ID}}", client))
-    monitor["inputs"][0]["search"]["indices"] = [INDEX]
+    monitor["inputs"][0]["search"]["indices"] = [index]
     kind = "query_level_trigger" if monitor["monitor_type"] == "query_level_monitor" else "bucket_level_trigger"
     monitor["triggers"][0][kind]["actions"] = []
     period_end = int(end.timestamp() * 1000)
@@ -173,6 +173,35 @@ def check_windows_event_monitors(port):
         print(f"{template}: passed event ID, dataset and client checks.")
 
 
+def check_agent_offline(port):
+    index = f"{INDEX}-metrics"
+    create_index(port, index)
+    template = "agent-offline-14d.json"
+    cutoff = END - timedelta(days=14)
+
+    def metric(agent, last_seen, snapshot=END, group="client-ci"):
+        doc = sample(agent, "msp.test", group=group, **{"@timestamp": snapshot.isoformat()})
+        if last_seen is not None:
+            doc["wazuh"]["agent"]["last_seen"] = last_seen.isoformat()
+        return doc
+
+    for key, doc in {
+        "at-threshold": metric("at-threshold", cutoff),
+        "under-threshold": metric("under-threshold", cutoff + timedelta(seconds=1)),
+        "reappeared-old": metric("reappeared", cutoff - timedelta(days=1), END - timedelta(minutes=5)),
+        "reappeared-new": metric("reappeared", END - timedelta(seconds=1)),
+        "never-connected": metric("never-connected", None),
+        "expired-metric": metric("expired-metric", cutoff, END - timedelta(minutes=61)),
+        "other-client": metric("other-client", cutoff, group="client-other"),
+    }.items():
+        api(port, "PUT", f"/{index}/_doc/{key}?refresh=true", doc)
+    actual = evaluate(port, template, END, index=index)
+    assert actual == ["at-threshold"], actual
+    absent = evaluate(port, template, END + timedelta(hours=2), index=index)
+    assert absent == [], absent
+    print(f"{template}: passed threshold, reconnection, expired metrics and client checks.")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--port", type=int, default=9200)
@@ -195,6 +224,7 @@ def main():
         print(f"{template}: passed tenant, threshold and time-window checks.")
     check_document_monitor(port)
     check_windows_event_monitors(port)
+    check_agent_offline(port)
 
 
 if __name__ == "__main__":

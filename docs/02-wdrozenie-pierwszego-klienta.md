@@ -103,43 +103,24 @@ Cykl zmian to **Draft → Test → Custom → Security Analytics Detector**. Dop
 1. Pobierz plik [msp-client-overview.ndjson](../base/dashboards/msp-client-overview.ndjson).
 2. Wybierz **Menu → Dashboard management → Saved Objects → Import**. Wskaż plik i kliknij **Import**. Zaimportuj wszystkie powiązane obiekty razem w docelowej przestrzeni Dashboardu.
 3. W **Explore → Dashboards** otwórz **MSP — przegląd klienta**. Ustaw ostatnie 24 godziny. W polu **Grupa klienta** wybierz `client-example-client`. Równoważny filtr z paska Dashboardu to **Add filter → `wazuh.agent.groups` → is → `client-example-client` → Save**. Panel agentów pokazuje czas ostatniego zdarzenia. Pełny stan połączenia, także agentów bez zdarzeń, sprawdzisz przez **Agents management → Summary**. SCA wyświetla ostatni stan kontroli.
+4. Tabela **Znaleziska High / Critical** wyświetla wpisy z wybranego okresu. **Otwarte sprawy** pokazują statusy `active` i `acknowledged` niezależnie od okresu. Pole **Ostatnia zmiana przez** wskazuje użytkownika, który ostatnio zapisał sprawę.
+5. Panel **Stan źródeł danych** pokazuje ostatni kontakt agentów i ostatnie odebrane zdarzenia. W integracjach przypisz Sophosowi `event.dataset` z prefiksem `sophos`, a VPN z prefiksem `vpn`. Jeśli Sophos obsługuje logi VPN, użyj np. `sophos.vpn`, żeby zdarzenia były widoczne w obu wierszach. Brak wpisów oznacza brak odebranych danych dla wybranych filtrów.
+6. **Ostatnie nieudane logowania** pokazują konto docelowe, źródłowy adres IP i rodzaj logowania. **Windows Defender — wykrycia i działania** pokazuje wykrycie i działanie jako osobne zdarzenia. Zmiany konfiguracji Defendera są w osobnej tabeli na dole dashboardu. Oryginalny kod zdarzenia pozostaje dostępny po rozwinięciu wpisu.
 
-## 5. Uruchom natywne powiadomienia
+## 5. Skonfiguruj monitory
 
-1. Otwórz **Explore → Notifications → Channels → Create channel**. Nazwij kanał `example-client-soc`. Wybierz Slack, Microsoft Teams lub Email. Dla Slack/Teams wklej prywatny adres webhooka przeznaczony dla zespołu. Dla Email najpierw przygotuj **Email senders** i **Email recipient groups**, a następnie wybierz konto i grupę odbiorców w kanale. W **Channels** wyślij wiadomość testową. Hasło SMTP przechowuj w natywnym keystore Indexera. [Notifications](https://documentation.wazuh.com/current/user-manual/wazuh-indexer/modules/notifications.html)
-2. Pobierz identyfikator kanału przez natywne API z terminala na zaufanym hoście z `curl` i `jq`. Ustaw adres, plik CA Indexera i własną nazwę konta. `curl` poprosi o hasło. Wypisywane są tylko ID pasującego kanału. Zachowaj certyfikat CA poza repozytorium.
-
-   ```bash
-   INDEXER_URL='https://indexer.example.net:9200'
-   INDEXER_CA='/etc/wazuh-indexer/certs/root-ca.pem'
-   INDEXER_USER='admin'
-   curl --fail-with-body --silent --show-error --cacert "$INDEXER_CA" --user "$INDEXER_USER" \
-     "$INDEXER_URL/_plugins/_notifications/configs?max_items=100" \
-     | jq -r '.config_list[] | select(.config.name == "example-client-soc") | .config_id'
-   ```
-
-3. Przed importem sprawdź w **Dev Tools** strumienie przez `GET _data_stream/wazuh-findings-v5-*`. Pole `indices` w `new-critical-finding.json` ma zawierać pełne nazwy istniejących strumieni. Jeżeli w Twoim Indexerze brakuje któregoś z nich, użyj lokalnej kopii szablonu z dopasowaną listą. Przy pierwszym wdrożeniu uruchom poniższe polecenie z katalogu repozytorium. Przy aktualizacji przejdź do kroku 4. Wklej uzyskane ID w `CHANNEL_ID`. Szablony importują się jako wyłączone. Zapisz zwrócone identyfikatory monitorów.
+1. Sprawdź w **Dev Tools** strumienie przez `GET _data_stream/wazuh-findings-v5-*`. Jeśli lista różni się od `indices` w `new-critical-finding.json`, skopiuj katalog szablonów, dopasuj tę listę i wskaż kopię przez `--template-dir`.
+2. Uruchom skrypt z katalogu repozytorium. Podaj adres Indexera, właściwe CA i konto z uprawnieniami do zarządzania monitorami. Skrypt poprosi o hasło i pokaże plan utworzenia lub aktualizacji.
 
    ```bash
-   CLIENT_ID='example-client'
-   CHANNEL_ID='WKLEJ_ID_KANALU'
-   CRITICAL_TEMPLATE='base/alerting/new-critical-finding.json'
-   for monitor in base/alerting/*.json; do
-     if [ "$monitor" = 'base/alerting/new-critical-finding.json' ]; then
-       monitor="$CRITICAL_TEMPLATE"
-     fi
-     jq --arg client "$CLIENT_ID" --arg channel "$CHANNEL_ID" \
-       'walk(if type == "string" then gsub("\\{\\{CLIENT_ID\\}\\}"; $client) |
-       gsub("\\{\\{CHANNEL_ID\\}\\}"; $channel) else . end)' "$monitor" \
-       | curl --fail-with-body --silent --show-error --cacert "$INDEXER_CA" \
-           --user "$INDEXER_USER" -H 'Content-Type: application/json' --request POST \
-           --data-binary @- "$INDEXER_URL/_plugins/_alerting/monitors" \
-       || break
-   done
+   python3 scripts/apply-monitors.py \
+     --indexer https://indexer.example.net:9200 \
+     --ca /etc/wazuh-indexer/certs/root-ca.pem \
+     --user admin --client example-client
    ```
 
-4. Przy aktualizacji tego wdrożenia zastąp dotychczasowe definicje **Znaleziska high i critical** oraz **Powtarzające się błędy logowania** plikami odpowiednio `high-findings.json` i `auth-failures-per-source.json`. Użyj `PUT /_plugins/_alerting/monitors/<ID>` z przygotowanym JSON. Pozostałe istniejące monitory aktualizuj również po ID, a do utworzenia nowego monitora `new-critical-finding.json` użyj `POST`. Przed włączeniem nowego monitora krytycznego sprawdź, czy stary monitor raportuje już wyłącznie poziom `high`.
-5. W **Explore → Alerting → Monitors** otwórz monitory `example-client | …` i sprawdź indeksy oraz filtr `client-example-client`. Jeśli monitor ma wysyłać powiadomienia, sprawdź też akcję i odbiorcę. Po akceptacji włącz harmonogram przez edycję i **Enable monitor → Update**. Zachowaj typy **Per query**, **Per bucket** lub **Per document** wskazane w szablonach.
+3. Sprawdź plan i ponów polecenie z `--apply`. Skrypt aktualizuje istniejące monitory po ID i zachowuje ich stan włączenia. Nowe monitory są wyłączone. Przed włączeniem sprawdź nazwy, indeksy i grupę w **Explore → Alerting → Monitors**. Możesz włączyć je ręcznie albo użyć `--apply --enable`. Używaj dokładnie tych samych nazw w szablonach i w istniejących monitorach. Jeśli plan wykryje duplikaty, zatrzyma się przed zapisaniem zmian.
+4. Domyślnie alerty są widoczne w **Explore → Alerting → Alerts**. Aby użyć wysyłki, [utwórz i przetestuj kanał](https://documentation.wazuh.com/current/user-manual/wazuh-indexer/modules/notifications.html) i podaj jego ID przez `--channel`. Kanał jest stosowany tylko do szablonów, które mają akcje powiadomień. Zmiana trybu dotyczy także aktualizowanych monitorów.
 
 | Monitor | Kiedy reaguje |
 | --- | --- |
@@ -148,12 +129,10 @@ Cykl zmian to **Draft → Test → Custom → Security Analytics Detector**. Dop
 | Masowe FIM i błędy logowania | W ciągu 10 minut ten sam agent ma ok. 25 lub więcej różnych zmienionych ścieżek i co najmniej 5 błędów logowania. Licznik unikalnych ścieżek jest przybliżony. |
 | Powtarzające się błędy logowania z jednego IP | Co najmniej 8 znalezisk `msp.auth-failure` z jednego adresu IP w ciągu 10 minut, również na kilku laptopach tego samego klienta. Korelacja FIM nadal uwzględnia błędy bez `source.ip`. |
 | Brak kontaktu z agentem przez 14 dni | Co 15 minut sprawdza metryki agentów klienta z ostatniej godziny. Tworzy jeden alert na agenta, którego ostatni kontakt z Managerem był co najmniej 14 dni temu. Agent bez zapisanego kontaktu pozostaje poza zakresem. Alert jest widoczny w Wazuh bez konfiguracji kanału powiadomień. |
-
-Przy aktualizacji istniejącej instalacji podstaw `CLIENT_ID` w `base/alerting/agent-offline-14d.json`. Jeśli monitor już istnieje, zaktualizuj go po ID. Po imporcie włącz harmonogram. Aby dodać panel **Urządzenia bez kontaktu od co najmniej 14 dni**, zaimportuj aktualny `msp-client-overview.ndjson`. Wybór grupy klienta zawęża listę. Panel pokazuje bieżący stan niezależnie od zakresu czasu dashboardu.
 | Stan ochrony Microsoft Defender | Każde zdarzenie Defendera `5001` (wyłączenie ochrony w czasie rzeczywistym), `5008` (awaria silnika) lub `5013` (zablokowana zmiana ustawień). |
 | Czyszczenie dziennika i zmiana audytu Windows | Każde zdarzenie Security `1102` (wyczyszczenie dziennika) lub `4719` (zmiana polityki audytu). |
 
-Dwa monitory Windows czytają znormalizowane zdarzenia z `wazuh-events-v5-system-activity` i działają w trybie **Per document**. Szablony mają pustą listę akcji. Po włączeniu alerty pojawią się w **Explore → Alerting → Alerts**. Aby uruchomić pozostałe monitory bez wysyłki, ustaw `actions: []` dla każdego wyzwalacza przed importem lub usuń akcje z istniejących monitorów przed włączeniem. Testuj zdarzenia Windows na syntetycznych rekordach zamiast wyłączać ochronę lub czyścić dzienniki na stacji.
+Dwa monitory Windows czytają znormalizowane zdarzenia z `wazuh-events-v5-system-activity` i działają w trybie **Per document**. Testuj je na syntetycznych rekordach. Panel **Urządzenia bez kontaktu od co najmniej 14 dni** korzysta z bieżących metryk, niezależnie od zakresu czasu dashboardu. Osobny komunikat wskazuje brak aktualnych metryk dla wybranych filtrów.
 
 Na istniejącym Indexerze sprawdź w **Dev Tools** poleceniem `GET .opendistro-alerting-alerts/_mapping/field/agg_alert_content.bucket.key*`, czy inne monitory nie utrwaliły klucza kubełka jako `text`. Zachowaj wyłącznie grupowanie `composite` i rozmiar strony co najmniej `1000`. Jeżeli klucz ma typ `text`, wstrzymaj aktywację monitorów kubełkowych i uzgodnij migrację indeksu Alerting z administratorem. [Konwencja monitorów Wazuh 5.0](https://github.com/adampielak/wazuh5-homelab-ruleset/blob/77c21ea7329b5aead020866a389606978a1ad194/README.md#monitors)
 
